@@ -350,6 +350,7 @@ public:
   bool isOSWindowsOrUEFI() const { return TargetTriple.isOSWindowsOrUEFI(); }
 
   bool isTargetUEFI64() const { return Is64Bit && isUEFI(); }
+  bool isTargetUEFI32() const { return !Is64Bit && isUEFI(); }
 
   bool isTargetWin64() const { return Is64Bit && isOSWindows(); }
 

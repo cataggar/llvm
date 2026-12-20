@@ -245,8 +245,8 @@ X86Subtarget::classifyGlobalFunctionReference(const GlobalValue *GV,
 bool X86Subtarget::isLegalToCallImmediateAddr() const {
   // FIXME: I386 PE/COFF supports PC relative calls using IMAGE_REL_I386_REL32
   // but WinCOFFObjectWriter::RecordRelocation cannot emit them.  Once it does,
-  // the following check for Win32 should be removed.
-  if (Is64Bit || isTargetWin32() || isPositionIndependent())
+  // the following check for Win32/UEFI32 should be removed.
+  if (Is64Bit || isTargetWin32() || isTargetUEFI32() || isPositionIndependent())
     return false;
   return isTargetELF() || TM.getRelocationModel() == Reloc::Static;
 }

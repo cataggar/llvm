@@ -1629,7 +1629,7 @@ MCAsmBackend *llvm::createX86_32AsmBackend(const Target &T,
   if (TheTriple.isOSBinFormatMachO())
     return new DarwinX86AsmBackend(CLOpts, T, MRI, STI);
 
-  if (TheTriple.isOSWindows() && TheTriple.isOSBinFormatCOFF())
+  if (TheTriple.isOSWindowsOrUEFI() && TheTriple.isOSBinFormatCOFF())
     return new WindowsX86AsmBackend(CLOpts, T, false, STI);
 
   uint8_t OSABI = MCELFObjectTargetWriter::getOSABI(TheTriple.getOS());

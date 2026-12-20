@@ -23,6 +23,14 @@
 ; RUN:   -relocation-model=dynamic-no-pic < %s | \
 ; RUN:   FileCheck --check-prefix=COFF32 %s
 
+; RUN: llc -mtriple i386-uefi \
+; RUN:    -relocation-model=static  < %s | FileCheck --check-prefix=COFF32 %s
+; RUN: llc -mtriple i386-uefi \
+; RUN:     -relocation-model=pic     < %s | FileCheck --check-prefix=COFF32 %s
+; RUN: llc -mtriple i386-uefi \
+; RUN:   -relocation-model=dynamic-no-pic < %s | \
+; RUN:   FileCheck --check-prefix=COFF32 %s
+
 ; globals
 
 @strong_default_global = global i32 42

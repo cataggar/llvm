@@ -4214,10 +4214,20 @@ TEST(TripleTest, Merge) {
 }
 
 TEST(DataLayoutTest, UEFI) {
-  Triple TT = Triple("x86_64-unknown-uefi");
+  Triple TT64 = Triple("x86_64-unknown-uefi");
 
   // Test UEFI X86_64 Mangling Component.
-  EXPECT_THAT(TT.computeDataLayout(), testing::HasSubstr("-m:w-"));
+  EXPECT_THAT(TT64.computeDataLayout(), testing::HasSubstr("-m:w-"));
+
+  // Test 32-bit x86 UEFI matches Windows MSVC 32-bit COFF DataLayout.
+  for (const char *TripleStr : {"i386-unknown-uefi", "i686-unknown-uefi"}) {
+    Triple TT32(TripleStr);
+    EXPECT_EQ(TT32.computeDataLayout(),
+              "e-m:x-p:32:32-p270:32:32-p271:32:32-p272:64:64-i64:64-i128:128-"
+              "f80:128-n8:16:32-a:0:32-S32");
+    EXPECT_EQ(TT32.computeDataLayout(),
+              Triple("i386-pc-windows-msvc").computeDataLayout());
+  }
 }
 
 TEST(TripleTest, WindowsOrUEFI) {

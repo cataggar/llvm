@@ -377,7 +377,7 @@ static std::string computeX86DataLayout(const Triple &TT) {
   // Some ABIs align 64 bit integers and doubles to 64 bits, others to 32.
   // 128 bit integers are not specified in the 32-bit ABIs but are used
   // internally for lowering f128, so we match the alignment to that.
-  if (Is64Bit || TT.isOSWindows())
+  if (Is64Bit || TT.isOSWindowsOrUEFI())
     Ret += "-i64:64-i128:128";
   else if (TT.isOSIAMCU())
     Ret += "-i64:32-f64:32";
@@ -387,7 +387,8 @@ static std::string computeX86DataLayout(const Triple &TT) {
   // Some ABIs align long double to 128 bits, others to 32. IAMCU has no f80.
   if (TT.isOSIAMCU())
     Ret += "-f128:32";
-  else if (Is64Bit || TT.isOSDarwin() || TT.isWindowsMSVCEnvironment())
+  else if (Is64Bit || TT.isOSDarwin() || TT.isWindowsMSVCEnvironment() ||
+           TT.isUEFI())
     Ret += "-f80:128";
   else
     Ret += "-f80:32";
@@ -396,7 +397,7 @@ static std::string computeX86DataLayout(const Triple &TT) {
   Ret += Is64Bit ? "-n8:16:32:64" : "-n8:16:32";
 
   // The stack is aligned to 32 bits on some ABIs and 128 bits on others.
-  if ((!Is64Bit && TT.isOSWindows()) || TT.isOSIAMCU())
+  if ((!Is64Bit && TT.isOSWindowsOrUEFI()) || TT.isOSIAMCU())
     Ret += "-a:0:32-S32";
   else
     Ret += "-S128";
