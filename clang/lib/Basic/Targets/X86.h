@@ -178,7 +178,7 @@ public:
     HasUnalignedAccess = true;
 
     bool IsWinCOFF =
-        getTriple().isOSWindows() && getTriple().isOSBinFormatCOFF();
+        getTriple().isOSWindowsOrUEFI() && getTriple().isOSBinFormatCOFF();
     if (IsWinCOFF)
       MaxVectorAlign = MaxTLSAlign = 8192u * getCharWidth();
   }
@@ -572,6 +572,28 @@ public:
     MaxVectorAlign =
         hasFeature("avx512f") ? 512 : hasFeature("avx") ? 256 : 128;
     return true;
+  }
+};
+
+// x86-32 UEFI target
+class LLVM_LIBRARY_VISIBILITY UEFIX86_32TargetInfo
+    : public UEFITargetInfo<X86_32TargetInfo> {
+public:
+  UEFIX86_32TargetInfo(const llvm::Triple &Triple, const TargetOptions &Opts)
+      : UEFITargetInfo<X86_32TargetInfo>(Triple, Opts) {
+    // The UEFI spec does not mandate specific C++ ABI, integer widths, or
+    // alignment. We are setting these defaults to match the 32-bit Windows
+    // MSVC target as it is the only way to build IA-32 EFI applications with
+    // Clang/LLVM today.
+    // This is an ILP32 platform.
+    // int:4, long:4, long long:8, long double:8.
+    this->TheCXXABI.set(TargetCXXABI::Microsoft);
+    TLSSupported = false;
+    DoubleAlign = LongLongAlign = 64;
+    LongDoubleWidth = LongDoubleAlign = 64;
+    LongDoubleFormat = &llvm::APFloat::IEEEdouble();
+    UserLabelPrefix = "_";
+    this->resetDataLayout();
   }
 };
 

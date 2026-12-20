@@ -2910,6 +2910,8 @@
 // RISCV64-LINUX: #define linux 1
 // RISCV64-LINUX: #define unix 1
 
+// RUN: %clang_cc1 -dM -triple=i386-uefi -E /dev/null | FileCheck -match-full-lines -check-prefix UEFI %s
+// RUN: %clang_cc1 -dM -triple=i386-unknown-uefi -E /dev/null | FileCheck -match-full-lines -check-prefix UEFI %s
 // RUN: %clang_cc1 -dM -triple=x86_64-uefi -E /dev/null | FileCheck -match-full-lines -check-prefix UEFI %s
 // RUN: %clang_cc1 -dM -triple=x86_64-unknown-uefi -E /dev/null | FileCheck -match-full-lines -check-prefix UEFI %s
 // RUN: %clang_cc1 -dM -triple=aarch64-uefi -E /dev/null | FileCheck -match-full-lines -check-prefix UEFI %s

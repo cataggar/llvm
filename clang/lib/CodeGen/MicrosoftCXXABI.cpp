@@ -2717,7 +2717,11 @@ void MicrosoftCXXABI::EmitGuardedInit(CodeGenFunction &CGF, const VarDecl &D,
   }
 
   bool ThreadlocalStatic = D.getTLSKind();
-  bool ThreadsafeStatic = getContext().getLangOpts().ThreadsafeStatics;
+  // Microsoft ABI thread-safe static initialization uses thread_local
+  // _Init_thread_epoch, so fall back to non-TLS bitfield guards when the
+  // target does not support TLS.
+  bool ThreadsafeStatic = getContext().getLangOpts().ThreadsafeStatics &&
+                          getContext().getTargetInfo().isTLSSupported();
 
   // Thread-safe static variables which aren't thread-specific have a
   // per-variable guard.

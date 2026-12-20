@@ -259,9 +259,10 @@ createTargetCodeGenInfo(CodeGenModule &CGM) {
 
   case llvm::Triple::x86: {
     bool IsDarwinVectorABI = Triple.isOSDarwin();
-    bool IsWin32FloatStructABI = Triple.isOSWindows() && !Triple.isOSCygMing();
+    bool IsWin32FloatStructABI =
+        Triple.isOSWindowsOrUEFI() && !Triple.isOSCygMing();
 
-    if (Triple.getOS() == llvm::Triple::Win32) {
+    if (Triple.isOSWindowsOrUEFI()) {
       return createWinX86_32TargetCodeGenInfo(
           CGM, IsDarwinVectorABI, IsWin32FloatStructABI,
           CodeGenOpts.NumRegisterParameters);
