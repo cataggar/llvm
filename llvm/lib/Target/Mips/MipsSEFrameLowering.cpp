@@ -306,6 +306,15 @@ bool ExpandPseudo::expandCopyACC(MachineBasicBlock &MBB, Iter I,
 bool ExpandPseudo::expandBuildPairF64(MachineBasicBlock &MBB,
                                       MachineBasicBlock::iterator I,
                                       bool FP64) const {
+  const MachineOperand &LoOp = I->getOperand(1);
+  const MachineOperand &HiOp = I->getOperand(2);
+
+  if (LoOp.isUndef() && HiOp.isUndef()) {
+    Register DstReg = I->getOperand(0).getReg();
+    BuildMI(MBB, I, I->getDebugLoc(), TII.get(Mips::IMPLICIT_DEF), DstReg);
+    return true;
+  }
+
   // For FPXX/FP64 when mthc1 is not available, use:
   //   spill + reload via ldc1
   //
@@ -325,8 +334,24 @@ bool ExpandPseudo::expandBuildPairF64(MachineBasicBlock &MBB,
   if (I->getNumOperands() == 4 && I->getOperand(3).isReg()
       && I->getOperand(3).getReg() == Mips::SP) {
     Register DstReg = I->getOperand(0).getReg();
-    Register LoReg = I->getOperand(1).getReg();
-    Register HiReg = I->getOperand(2).getReg();
+    const MachineOperand *FirstOp = &LoOp;
+    const MachineOperand *SecondOp = &HiOp;
+    if (!Subtarget.isLittle())
+      std::swap(FirstOp, SecondOp);
+
+    Register FirstReg = FirstOp->getReg();
+    Register SecondReg = SecondOp->getReg();
+    bool FirstUndef = FirstOp->isUndef();
+    bool SecondUndef = SecondOp->isUndef();
+    bool FirstKill = FirstOp->isKill();
+    bool SecondKill = SecondOp->isKill();
+
+    // When both halves use the same register, only the second store may mark
+    // it killed.
+    if (!FirstUndef && !SecondUndef && FirstReg == SecondReg) {
+      SecondKill = FirstKill || SecondKill;
+      FirstKill = false;
+    }
 
     const TargetRegisterClass *RC = &Mips::GPR32RegClass;
     const TargetRegisterClass *RC2 =
@@ -335,10 +360,10 @@ bool ExpandPseudo::expandBuildPairF64(MachineBasicBlock &MBB,
     // We re-use the same spill slot each time so that the stack frame doesn't
     // grow too much in functions with a large number of moves.
     int FI = MF.getInfo<MipsFunctionInfo>()->getMoveF64ViaSpillFI(MF, RC2);
-    if (!Subtarget.isLittle())
-      std::swap(LoReg, HiReg);
-    TII.storeRegToStack(MBB, I, LoReg, I->getOperand(1).isKill(), FI, RC, 0);
-    TII.storeRegToStack(MBB, I, HiReg, I->getOperand(2).isKill(), FI, RC, 4);
+    if (!FirstUndef)
+      TII.storeRegToStack(MBB, I, FirstReg, FirstKill, FI, RC, 0);
+    if (!SecondUndef)
+      TII.storeRegToStack(MBB, I, SecondReg, SecondKill, FI, RC, 4);
     TII.loadRegFromStack(MBB, I, DstReg, FI, RC2, 0);
     return true;
   }

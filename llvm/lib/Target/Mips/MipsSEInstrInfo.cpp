@@ -880,8 +880,12 @@ void MipsSEInstrInfo::expandBuildPairF64(MachineBasicBlock &MBB,
                                          MachineBasicBlock::iterator I,
                                          bool isMicroMips, bool FP64) const {
   Register DstReg = I->getOperand(0).getReg();
-  unsigned LoReg = I->getOperand(1).getReg(), HiReg = I->getOperand(2).getReg();
-  const MCInstrDesc& Mtc1Tdd = get(Mips::MTC1);
+  const MachineOperand &LoOp = I->getOperand(1);
+  const MachineOperand &HiOp = I->getOperand(2);
+  Register LoReg = LoOp.getReg(), HiReg = HiOp.getReg();
+  RegState LoUndef = getUndefRegState(LoOp.isUndef());
+  RegState HiUndef = getUndefRegState(HiOp.isUndef());
+  const MCInstrDesc &Mtc1Tdd = get(Mips::MTC1);
   DebugLoc dl = I->getDebugLoc();
   const TargetRegisterInfo &TRI = getRegisterInfo();
 
@@ -909,7 +913,7 @@ void MipsSEInstrInfo::expandBuildPairF64(MachineBasicBlock &MBB,
   assert(!(Subtarget.isFP64bit() && !Subtarget.useOddSPReg()));
 
   BuildMI(MBB, I, dl, Mtc1Tdd, TRI.getSubReg(DstReg, Mips::sub_lo))
-    .addReg(LoReg);
+      .addReg(LoReg, LoUndef);
 
   if (Subtarget.hasMTHC1()) {
     // FIXME: The .addReg(DstReg) is a white lie used to temporarily work
@@ -928,12 +932,12 @@ void MipsSEInstrInfo::expandBuildPairF64(MachineBasicBlock &MBB,
                             : (FP64 ? Mips::MTHC1_D64 : Mips::MTHC1_D32)),
             DstReg)
         .addReg(DstReg)
-        .addReg(HiReg);
+        .addReg(HiReg, HiUndef);
   } else if (Subtarget.isABI_FPXX())
     llvm_unreachable("BuildPairF64 not expanded in frame lowering code!");
   else
     BuildMI(MBB, I, dl, Mtc1Tdd, TRI.getSubReg(DstReg, Mips::sub_hi))
-      .addReg(HiReg);
+        .addReg(HiReg, HiUndef);
 }
 
 void MipsSEInstrInfo::expandEhReturn(MachineBasicBlock &MBB,
