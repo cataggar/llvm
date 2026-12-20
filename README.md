@@ -22,8 +22,18 @@ Zig-oriented prebuilt LLVM toolchains.
 - **`patches/<release-tag>/NNNN-*.patch`** — optional patches applied in
   lexicographical order (`git apply --check` then `git apply`) after checking
   out `llvmorg-<version>`.
-- **`.github/copilot-instructions.md`** — repository instructions for GitHub
-  Copilot.
+- **`.github/copilot-instructions.md`** — repository instructions and upstream LLVM contribution guardrails for GitHub Copilot.
+- **`.github/skills/llvm-upstream-pr/SKILL.md`** — on-demand Copilot skill for building, testing, formatting, stacking, and staging upstream LLVM PRs in Codespaces.
+- **`.devcontainer/`** — GitHub Codespaces configuration (recommends a large 16-core / 32 GB / 128 GB machine, installs `clang`/`lld`/`ninja`/`ccache`/`clang-format`, adds the `upstream` remote, and copies `llvm-upstream-pr` into `~/.copilot/skills/` so it stays active when working in `main`-based worktrees).
+
+## Upstream LLVM contribution workflow
+
+Branches intended for upstream `llvm/llvm-project` PRs must always be cut from `upstream/main` (via a separate `git worktree`), never from the orphan `mirror` branch. All upstream contributions follow LLVM's official policies:
+
+- [LLVM AI Tool Use Policy (`AIToolPolicy.md`)](https://github.com/llvm/llvm-project/blob/main/llvm/docs/AIToolPolicy.md)
+- [LLVM Developer Policy (`DeveloperPolicy.md`)](https://github.com/llvm/llvm-project/blob/main/llvm/docs/DeveloperPolicy.md)
+- [Contributing to LLVM (`Contributing.md`)](https://github.com/llvm/llvm-project/blob/main/llvm/docs/Contributing.md)
+- [LLVM GitHub User Guide (`GitHub.md`)](https://github.com/llvm/llvm-project/blob/main/llvm/docs/GitHub.md)
 
 ## What the build produces
 
