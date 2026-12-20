@@ -72,6 +72,11 @@ void tools::uefi::Linker::ConstructJob(Compilation &C, const JobAction &JA,
   // "Terminal Service Aware" flag is not needed for UEFI applications.
   CmdArgs.push_back("/tsaware:no");
 
+  // Windows SafeSEH is not used in UEFI; disable it on 32-bit x86 so assembly
+  // objects without @feat.00 (such as runtime builtins) link cleanly.
+  if (TC.getArch() == llvm::Triple::x86)
+    CmdArgs.push_back("/safeseh:no");
+
   if (Args.hasArg(options::OPT_g_Group, options::OPT__SLASH_Z7))
     CmdArgs.push_back("/debug");
 

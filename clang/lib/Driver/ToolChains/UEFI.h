@@ -44,9 +44,14 @@ public:
   bool HasNativeLLVMSupport() const override { return true; }
   UnwindTableLevel
   getDefaultUnwindTableLevel(const llvm::opt::ArgList &Args) const override {
+    if (getArch() == llvm::Triple::x86)
+      return UnwindTableLevel::None;
     return UnwindTableLevel::Asynchronous;
   }
-  bool isPICDefault() const override { return true; }
+  bool isPICDefault() const override {
+    return getArch() == llvm::Triple::x86_64 ||
+           getArch() == llvm::Triple::aarch64;
+  }
   bool isPIEDefault(const llvm::opt::ArgList &Args) const override {
     return false;
   }

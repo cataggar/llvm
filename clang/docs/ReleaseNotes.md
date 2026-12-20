@@ -1746,6 +1746,10 @@ documentation](CIR/index.md) for more information regarding ClangIR's status and
   does not set that feature on x86 and still gives 2. `-ffp-eval-method=source`
   no longer warns in these configurations. (#GH198405)
 - `-march=razorlake` is now supported.
+- Added support for the `i386-unknown-uefi` target triple. Like
+  `x86_64-unknown-uefi`, it follows the Microsoft ABI conventions (ILP32,
+  Microsoft C++ ABI, `char *` based `va_list`, `cdecl`, 4-byte stack alignment)
+  and links with `lld-link`.
 
 #### Arm and AArch64 Support
 

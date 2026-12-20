@@ -7989,11 +7989,12 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back("-fno-declspec"); // Explicitly disabling __declspec.
 
   // -fthreadsafe-static is default, except for MSVC compatibility versions less
-  // than 19.
+  // than 19, OpenCL, and 32-bit UEFI (which has no TLS support).
   if (!Args.hasFlag(options::OPT_fthreadsafe_statics,
                     options::OPT_fno_threadsafe_statics,
                     !types::isOpenCL(InputType) &&
-                        (!IsWindowsMSVC || IsMSVC2015Compatible)))
+                        (!IsWindowsMSVC || IsMSVC2015Compatible) &&
+                        !(IsUEFI && RawTriple.getArch() == llvm::Triple::x86)))
     CmdArgs.push_back("-fno-threadsafe-statics");
 
   if (!Args.hasFlag(options::OPT_fms_tls_guards, options::OPT_fno_ms_tls_guards,

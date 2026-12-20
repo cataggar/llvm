@@ -37,3 +37,10 @@
 
 // RUN: %clang '-###' %s -c -o tmp.o -target x86_64-w64-windows-gnu -integrated-as -mno-incremental-linker-compatible 2>&1 | FileCheck %s --check-prefix=TEST12
 // TEST12: "-cc1" {{.*}} "-mno-incremental-linker-compatible"
+
+// RUN: %clang '-###' %s -c -o tmp.o -target i386-uefi -integrated-as 2>&1 | FileCheck %s --check-prefix=TEST13
+// TEST13-NOT: "-cc1" {{.*}} "-mincremental-linker-compatible"
+// TEST13-NOT: "-cc1" {{.*}} "-mno-incremental-linker-compatible"
+
+// RUN: %clang '-###' %s -c -o tmp.o -target i386-uefi -integrated-as -mno-incremental-linker-compatible 2>&1 | FileCheck %s --check-prefix=TEST14
+// TEST14: "-cc1" {{.*}} "-mno-incremental-linker-compatible"
