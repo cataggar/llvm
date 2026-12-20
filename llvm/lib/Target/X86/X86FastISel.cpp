@@ -3324,7 +3324,8 @@ static unsigned computeBytesPoppedByCalleeForSRet(const X86Subtarget *Subtarget,
                                                   const CallBase *CB) {
   if (Subtarget->is64Bit())
     return 0;
-  if (Subtarget->getTargetTriple().isOSMSVCRT())
+  const Triple &TT = Subtarget->getTargetTriple();
+  if (TT.isOSMSVCRT() || TT.isUEFI())
     return 0;
   if (CC == CallingConv::Fast || CC == CallingConv::GHC ||
       CC == CallingConv::HiPE || CC == CallingConv::Tail ||

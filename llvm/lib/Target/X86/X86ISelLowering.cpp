@@ -4014,7 +4014,7 @@ TargetLowering::ShiftLegalizationStrategy
 X86TargetLowering::preferredShiftLegalizationStrategy(
     SelectionDAG &DAG, SDNode *N, unsigned ExpansionFactor) const {
   if (DAG.getMachineFunction().getFunction().hasMinSize() &&
-      !Subtarget.isOSWindows())
+      !Subtarget.isOSWindowsOrUEFI())
     return ShiftLegalizationStrategy::LowerToLibcall;
   return TargetLowering::preferredShiftLegalizationStrategy(DAG, N,
                                                             ExpansionFactor);
@@ -21439,8 +21439,10 @@ SDValue X86TargetLowering::LowerUINT_TO_FP(SDValue Op,
   // TODO: Are there any fast-math-flags to propagate here?
   if (IsStrict) {
     unsigned Opc = ISD::STRICT_FADD;
-    // Windows needs the precision control changed to 80bits around this add.
-    if (Subtarget.isOSWindows() && DstVT == MVT::f32)
+    // Windows and 32-bit UEFI (UEFI Spec 2.3.2) need the precision control
+    // changed to 80bits around this add.
+    if ((Subtarget.isOSWindows() || Subtarget.isTargetUEFI32()) &&
+        DstVT == MVT::f32)
       Opc = X86ISD::STRICT_FP80_ADD;
 
     SDValue Add =
@@ -21453,8 +21455,10 @@ SDValue X86TargetLowering::LowerUINT_TO_FP(SDValue Op,
                         DAG.getIntPtrConstant(0, dl, /*isTarget=*/true)});
   }
   unsigned Opc = ISD::FADD;
-  // Windows needs the precision control changed to 80bits around this add.
-  if (Subtarget.isOSWindows() && DstVT == MVT::f32)
+  // Windows and 32-bit UEFI (UEFI Spec 2.3.2) need the precision control
+  // changed to 80bits around this add.
+  if ((Subtarget.isOSWindows() || Subtarget.isTargetUEFI32()) &&
+      DstVT == MVT::f32)
     Opc = X86ISD::FP80_ADD;
 
   SDValue Add = DAG.getNode(Opc, dl, MVT::f80, Fild, Fudge);
@@ -27016,7 +27020,7 @@ X86TargetLowering::LowerDYNAMIC_STACKALLOC(SDValue Op,
   MachineFunction &MF = DAG.getMachineFunction();
   bool SplitStack = MF.shouldSplitStack();
   bool EmitStackProbeCall = hasStackProbeSymbol(MF);
-  bool Lower = (Subtarget.isOSWindows() && !Subtarget.isTargetMachO()) ||
+  bool Lower = (Subtarget.isOSWindowsOrUEFI() && !Subtarget.isTargetMachO()) ||
                SplitStack || EmitStackProbeCall;
   SDLoc dl(Op);
 
@@ -29875,9 +29879,12 @@ SDValue X86TargetLowering::LowerRESET_FPENV(SDValue Op,
   SmallVector<Constant *, 8> FPEnvVals;
 
   // x87 FPU Control Word: mask all floating-point exceptions, sets rounding to
-  // nearest. FPU precision is set to 53 bits on Windows and 64 bits otherwise
-  // for compatibility with glibc.
-  unsigned X87CW = Subtarget.isTargetWindowsMSVC() ? 0x27F : 0x37F;
+  // nearest. FPU precision is set to 53 bits on Windows MSVC and 32-bit UEFI
+  // (UEFI Spec 2.3.2) and 64 bits otherwise (including x86_64 UEFI per UEFI
+  // Spec 2.3.4 and glibc).
+  unsigned X87CW =
+      (Subtarget.isTargetWindowsMSVC() || Subtarget.isTargetUEFI32()) ? 0x27F
+                                                                      : 0x37F;
   FPEnvVals.push_back(ConstantInt::get(ItemTy, X87CW));
   Constant *Zero = ConstantInt::get(ItemTy, 0);
   for (unsigned I = 0; I < 6; ++I)

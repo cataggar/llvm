@@ -514,6 +514,10 @@ Makes programs 10x faster by doing Special New Thing.
   argument. Before, each one could read and write any memory, so loads of
   loop-invariant values weren't hoisted out of loops of tile operations.
 * `-mcpu=razorlake` is now supported.
+* Added backend support for the `i386-unknown-uefi` target. It follows the
+  32-bit Windows MSVC COFF ABI (`cdecl`, 4-byte stack alignment, `_chkstk`
+  stack probing, CodeView FPO data, and 53-bit x87 FPU precision) and produces
+  32-bit PE/COFF objects.
 
 * Non-temporal stores (`!nontemporal` metadata) now have the same
   memory-ordering semantics as normal stores, as is required by the LLVM IR

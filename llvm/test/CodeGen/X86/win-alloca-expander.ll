@@ -1,5 +1,7 @@
 ; RUN: llc < %s -mtriple=i686-pc-win32 | FileCheck %s
 ; RUN: llc < %s -mtriple=i686-pc-win32 -O0
+; RUN: llc < %s -mtriple=i686-unknown-uefi -verify-machineinstrs | FileCheck %s
+; RUN: llc < %s -mtriple=i686-unknown-uefi -O0 -verify-machineinstrs
 
 %struct.S = type { [1024 x i8] }
 %struct.T = type { [3000 x i8] }

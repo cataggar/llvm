@@ -88,7 +88,8 @@ bool X86AsmPrinter::runOnMachineFunction(MachineFunction &MF) {
       *Subtarget->getInstrInfo(), MF.getContext()));
 
   const Module *M = MF.getFunction().getParent();
-  EmitFPOData = Subtarget->isTargetWin32() && M->getCodeViewFlag();
+  EmitFPOData = (Subtarget->isTargetWin32() || Subtarget->isTargetUEFI32()) &&
+                M->getCodeViewFlag();
 
   IndCSPrefix = M->getModuleFlag("indirect_branch_cs_prefix");
 

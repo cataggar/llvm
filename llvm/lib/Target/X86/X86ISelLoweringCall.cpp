@@ -1261,10 +1261,10 @@ static bool hasCalleePopSRet(const SmallVectorImpl<T> &Args,
                 "requires ISD::OutputArg or ISD::InputArg");
 
   // Popping the sret pointer only happens on x86-32 System V ABI platforms
-  // (Linux, Cygwin, BSDs, Mac, etc). That excludes Windows-minus-Cygwin and
-  // MCU.
+  // (Linux, Cygwin, BSDs, Mac, etc). That excludes Windows-minus-Cygwin,
+  // UEFI, and MCU.
   const Triple &TT = Subtarget.getTargetTriple();
-  if (!TT.isX86_32() || TT.isOSMSVCRT() || TT.isOSIAMCU())
+  if (!TT.isX86_32() || TT.isOSMSVCRT() || TT.isUEFI() || TT.isOSIAMCU())
     return false;
 
   // Check if the first argument is marked sret and if it is passed in memory.
@@ -1437,8 +1437,8 @@ X86TargetLowering::LowerMemArgument(SDValue Chain, CallingConv::ID CallConv,
   }
 
   MaybeAlign Alignment;
-  if (Subtarget.isTargetWindowsMSVC() && !Subtarget.is64Bit() &&
-      ValVT != MVT::f80)
+  if ((Subtarget.isTargetWindowsMSVC() || Subtarget.isUEFI()) &&
+      !Subtarget.is64Bit() && ValVT != MVT::f80)
     Alignment = MaybeAlign(4);
   SDValue FIN = DAG.getFrameIndex(FI, PtrVT);
   SDValue Val = DAG.getLoad(
@@ -1991,8 +1991,8 @@ SDValue X86TargetLowering::LowerMemOpCallTo(SDValue Chain, SDValue StackPtr,
     return CreateCopyOfByValArgument(Arg, PtrOff, Chain, Flags, DAG, dl);
 
   MaybeAlign Alignment;
-  if (Subtarget.isTargetWindowsMSVC() && !Subtarget.is64Bit() &&
-      Arg.getSimpleValueType() != MVT::f80)
+  if ((Subtarget.isTargetWindowsMSVC() || Subtarget.isUEFI()) &&
+      !Subtarget.is64Bit() && Arg.getSimpleValueType() != MVT::f80)
     Alignment = MaybeAlign(4);
   return DAG.getStore(
       Chain, dl, Arg, PtrOff,

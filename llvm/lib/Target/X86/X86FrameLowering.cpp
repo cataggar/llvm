@@ -742,7 +742,7 @@ void X86FrameLowering::emitStackProbe(
 }
 
 bool X86FrameLowering::stackProbeFunctionModifiesSP() const {
-  return STI.isOSWindows() && !STI.isTargetWin64();
+  return STI.isTargetWin32() || STI.isTargetUEFI32();
 }
 
 void X86FrameLowering::inlineStackProbe(MachineFunction &MF,
@@ -1335,7 +1335,7 @@ void X86FrameLowering::emitStackProbeCall(
 
   unsigned AX = Uses64BitFramePtr ? X86::RAX : X86::EAX;
   unsigned SP = Uses64BitFramePtr ? X86::RSP : X86::ESP;
-  bool EmitSPSub = STI.isTargetWin64() || !STI.isOSWindows();
+  bool EmitSPSub = !stackProbeFunctionModifiesSP();
 
   CI.addReg(AX, RegState::Implicit)
       .addReg(SP, RegState::Implicit)
@@ -1347,12 +1347,12 @@ void X86FrameLowering::emitStackProbeCall(
 
   MachineInstr *ModInst = CI;
   if (EmitSPSub) {
-    // MSVC x32's _chkstk and cygwin/mingw's _alloca adjust %esp themselves.
-    // MSVC x64's __chkstk and cygwin/mingw's ___chkstk_ms do not adjust %rsp
-    // themselves. They also does not clobber %rax so we can reuse it when
-    // adjusting %rsp.
-    // All other platforms do not specify a particular ABI for the stack probe
-    // function, so we arbitrarily define it to not adjust %esp/%rsp itself.
+    // MSVC/UEFI x32's _chkstk and cygwin/mingw's _alloca adjust %esp
+    // themselves. MSVC x64's __chkstk and cygwin/mingw's ___chkstk_ms do not
+    // adjust %rsp themselves. They also does not clobber %rax so we can reuse
+    // it when adjusting %rsp. All other platforms do not specify a particular
+    // ABI for the stack probe function, so we arbitrarily define it to not
+    // adjust %esp/%rsp itself.
     ModInst =
         BuildMI(MBB, MBBI, DL, TII.get(getSUBrrOpcode(Uses64BitFramePtr)), SP)
             .addReg(SP)
@@ -1740,7 +1740,8 @@ void X86FrameLowering::emitPrologue(MachineFunction &MF,
   bool IsWin64Prologue = MF.usesWindowsUnwindInfo();
   bool NeedsWin64CFI = IsWin64Prologue && Fn.needsUnwindTableEntry();
   // FIXME: Emit FPO data for EH funclets.
-  bool NeedsWinFPO = !IsFunclet && STI.isTargetWin32() &&
+  bool NeedsWinFPO = !IsFunclet &&
+                     (STI.isTargetWin32() || STI.isTargetUEFI32()) &&
                      MF.getFunction().getParent()->getCodeViewFlag();
   bool NeedsWinCFI = NeedsWin64CFI || NeedsWinFPO;
   bool NeedsDwarfCFI = needsDwarfCFI(MF);

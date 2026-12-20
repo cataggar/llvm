@@ -1,4 +1,5 @@
 ; RUN: llc -mcpu=generic -mtriple=i686-pc-windows-msvc -mattr=+sse < %s | FileCheck %s
+; RUN: llc -mcpu=generic -mtriple=i686-unknown-uefi -mattr=+sse -verify-machineinstrs < %s | FileCheck %s
 
 ; Check proper alignment of spilled vector
 
