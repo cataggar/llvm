@@ -714,7 +714,9 @@ bool WebAssemblyFastISel::fastLowerArguments() {
     return false;
 
   if (FuncInfo.Fn->getCallingConv() == CallingConv::Swift ||
-      FuncInfo.Fn->getCallingConv() == CallingConv::SwiftTail)
+      FuncInfo.Fn->getCallingConv() == CallingConv::SwiftTail ||
+      (FuncInfo.Fn->getCallingConv() == CallingConv::WASM_Multivalue &&
+       !Subtarget->hasMultivalue()))
     return false;
 
   unsigned I = 0;
@@ -841,7 +843,9 @@ bool WebAssemblyFastISel::selectCall(const Instruction *I) {
     return false;
 
   if (Call->getCallingConv() == CallingConv::Swift ||
-      Call->getCallingConv() == CallingConv::SwiftTail)
+      Call->getCallingConv() == CallingConv::SwiftTail ||
+      (Call->getCallingConv() == CallingConv::WASM_Multivalue &&
+       !Subtarget->hasMultivalue()))
     return false;
 
   bool IsDirect = Func != nullptr;

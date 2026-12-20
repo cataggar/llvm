@@ -1306,6 +1306,10 @@ WebAssemblyTargetLowering::LowerCall(CallLoweringInfo &CLI,
     fail(DL, DAG,
          "WebAssembly doesn't support language-specific or target-specific "
          "calling conventions yet");
+  if (CallConv == CallingConv::WASM_Multivalue && !Subtarget->hasMultivalue())
+    fail(DL, DAG,
+         "WebAssembly 'wasm_multivalue' calling convention requires the "
+         "'multivalue' target feature");
   if (CLI.IsPatchPoint)
     fail(DL, DAG, "WebAssembly doesn't support patch point yet");
 
@@ -1331,6 +1335,11 @@ WebAssemblyTargetLowering::LowerCall(CallLoweringInfo &CLI,
     SmallVector<MVT, 4> CalleeRetTys;
     computeLegalValueVTs(F, TM, RetTy, CallerRetTys);
     computeLegalValueVTs(F, TM, CLI.RetTy, CalleeRetTys);
+    if (!WebAssembly::canLowerReturn(CallerRetTys.size(), Subtarget,
+                                     F.getCallingConv()))
+      CallerRetTys.clear();
+    if (!WebAssembly::canLowerReturn(CalleeRetTys.size(), Subtarget, CallConv))
+      CalleeRetTys.clear();
     bool TypesMatch = CallerRetTys.size() == CalleeRetTys.size() &&
                       std::equal(CallerRetTys.begin(), CallerRetTys.end(),
                                  CalleeRetTys.begin());
@@ -1641,6 +1650,10 @@ SDValue WebAssemblyTargetLowering::LowerFormalArguments(
     SelectionDAG &DAG, SmallVectorImpl<SDValue> &InVals) const {
   if (!callingConvSupported(CallConv))
     fail(DL, DAG, "WebAssembly doesn't support non-C calling conventions");
+  if (CallConv == CallingConv::WASM_Multivalue && !Subtarget->hasMultivalue())
+    fail(DL, DAG,
+         "WebAssembly 'wasm_multivalue' calling convention requires the "
+         "'multivalue' target feature");
 
   MachineFunction &MF = DAG.getMachineFunction();
   auto *MFI = MF.getInfo<WebAssemblyFunctionInfo>();

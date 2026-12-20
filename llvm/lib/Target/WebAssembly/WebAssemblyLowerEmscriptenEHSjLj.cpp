@@ -579,14 +579,77 @@ Value *WebAssemblyLowerEmscriptenEHSjLjImpl::wrapInvoke(CallBase *CI) {
   return Threw;
 }
 
+static unsigned countWasmReturnValues(Type *Ty) {
+  if (Ty->isVoidTy())
+    return 0;
+  if (auto *STy = dyn_cast<StructType>(Ty)) {
+    unsigned Count = 0;
+    for (Type *EltTy : STy->elements()) {
+      Count += countWasmReturnValues(EltTy);
+      if (Count > 1)
+        return Count;
+    }
+    return Count;
+  }
+  if (auto *ATy = dyn_cast<ArrayType>(Ty)) {
+    uint64_t N = ATy->getNumElements();
+    if (N == 0)
+      return 0;
+    unsigned EltCount = countWasmReturnValues(ATy->getElementType());
+    return (EltCount > 0 && (N > 1 || EltCount > 1)) ? 2 : EltCount;
+  }
+  if (auto *ITy = dyn_cast<IntegerType>(Ty))
+    return ITy->getBitWidth() > 64 ? 2 : 1;
+  if (Ty->isFP128Ty())
+    return 2;
+  if (auto *VTy = dyn_cast<FixedVectorType>(Ty)) {
+    unsigned EltCount = countWasmReturnValues(VTy->getElementType());
+    // Single-element vectors scalarize (without simd128) or widen to v128
+    // (with simd128), so their Wasm return count matches their element type.
+    if (VTy->getNumElements() == 1)
+      return EltCount;
+    // Multi-element vectors wider than 128 bits always split into >1 values;
+    // <=128-bit vectors lower to 1 v128 with +simd128, or >1 scalars without
+    // +simd128 (caught by WebAssemblyAsmPrinter via NeedsMVDecl).
+    return VTy->getPrimitiveSizeInBits() > 128 ? 2 : 1;
+  }
+  return 1;
+}
+
 // Get matching invoke wrapper based on callee signature
 Function *WebAssemblyLowerEmscriptenEHSjLjImpl::getInvokeWrapper(CallBase *CI) {
   Module *M = CI->getModule();
   SmallVector<Type *, 16> ArgTys;
   FunctionType *CalleeFTy = CI->getFunctionType();
+  bool IsWasmMV = CI->getCallingConv() == CallingConv::WASM_Multivalue;
+
+  // Emscripten EH/SjLj invoke wrappers cannot preserve wasm_multivalue
+  // multivalue returns; reject them explicitly rather than silently demoting
+  // the wrapper to sret while the callee uses a multivalue signature.
+  if (IsWasmMV && countWasmReturnValues(CalleeFTy->getReturnType()) > 1) {
+    std::string Msg;
+    raw_string_ostream OS(Msg);
+    OS << "Emscripten EH/SjLj does not support multivalue returns: "
+       << *CalleeFTy;
+    report_fatal_error(StringRef(Msg));
+  }
 
   std::string Sig = getSignature(CalleeFTy);
-  auto It = InvokeWrappers.find(Sig);
+  bool NeedsMVDecl = IsWasmMV && [&]() {
+    SmallVector<Type *, 4> Worklist{CalleeFTy->getReturnType()};
+    while (!Worklist.empty()) {
+      Type *T = Worklist.pop_back_val();
+      if (T->isVectorTy())
+        return true;
+      if (auto *STy = dyn_cast<StructType>(T))
+        Worklist.append(STy->element_begin(), STy->element_end());
+      else if (auto *ATy = dyn_cast<ArrayType>(T))
+        Worklist.push_back(ATy->getElementType());
+    }
+    return false;
+  }();
+  std::string Key = NeedsMVDecl ? ("mv_" + Sig) : Sig;
+  auto It = InvokeWrappers.find(Key);
   if (It != InvokeWrappers.end())
     return It->second;
 
@@ -598,8 +661,12 @@ Function *WebAssemblyLowerEmscriptenEHSjLjImpl::getInvokeWrapper(CallBase *CI) {
   FunctionType *FTy = FunctionType::get(CalleeFTy->getReturnType(), ArgTys,
                                         CalleeFTy->isVarArg());
   Function *F = getFunction(FTy, "__invoke_" + Sig, M);
+  // Preserve wasm_multivalue on the wrapper declaration so AsmPrinter also
+  // catches target-dependent multivalue returns (e.g. v128 without +simd128).
+  if (NeedsMVDecl)
+    F->setCallingConv(CallingConv::WASM_Multivalue);
   markAsImported(F);
-  InvokeWrappers[Sig] = F;
+  InvokeWrappers[Key] = F;
   return F;
 }
 

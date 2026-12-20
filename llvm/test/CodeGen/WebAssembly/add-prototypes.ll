@@ -1,5 +1,6 @@
 ; RUN: opt -S -wasm-add-missing-prototypes %s | FileCheck %s
 ; RUN: opt -S -passes=wasm-add-missing-prototypes %s | FileCheck %s
+; RUN: llc -filetype=obj -mattr=+multivalue %s -o /dev/null
 
 target datalayout = "e-m:e-p:32:32-i64:64-n32:64-S128"
 target triple = "wasm32-unknown-unknown"
@@ -66,10 +67,24 @@ define void @sret_param() {
   ret void
 }
 
+; Check that wasm_multivalue calling convention is preserved on fixed declarations.
+; CHECK-LABEL: @call_mv_foo
+; CHECK: %call = call wasm_multivalue %struct.foo @mv_foo(i32 1, i32 2)
+define wasm_multivalue %struct.foo @call_mv_foo() {
+  %call = call wasm_multivalue %struct.foo @mv_foo(i32 1, i32 2)
+  ret %struct.foo %call
+}
+
 declare void @func_param(ptr)
 
 ; CHECK: declare void @func_not_called()
 declare void @func_not_called(...) #1
+
+; CHECK: declare wasm_multivalue %struct.foo @mv_foo(i32, i32)
+declare wasm_multivalue %struct.foo @mv_foo(...) #1
+
+; CHECK: declare wasm_multivalue %struct.foo @mv_not_called()
+declare wasm_multivalue %struct.foo @mv_not_called(...) #1
 
 ; CHECK: declare extern_weak i64 @foo(i32)
 declare extern_weak i64 @foo(...) #1

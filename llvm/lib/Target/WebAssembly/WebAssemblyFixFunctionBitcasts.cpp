@@ -78,7 +78,10 @@ static void findUses(Value *V, Function &F,
       if (Callee != V)
         // Skip calls where the function isn't the callee
         continue;
-      if (CB->getFunctionType() == F.getFunctionType())
+      bool CCMismatch =
+          (CB->getCallingConv() == CallingConv::WASM_Multivalue) !=
+          (F.getCallingConv() == CallingConv::WASM_Multivalue);
+      if (CB->getFunctionType() == F.getFunctionType() && !CCMismatch)
         // Skip uses that are immediately called
         continue;
       Uses.push_back(std::make_pair(CB, &F));
@@ -109,12 +112,16 @@ static void findUses(Value *V, Function &F,
 // For bitcasts that involve struct types we don't know at this stage if they
 // would be equivalent at the wasm level and so we can't know if we need to
 // generate a wrapper.
-static Function *createWrapper(Function *F, FunctionType *Ty) {
+static Function *createWrapper(Function *F, FunctionType *Ty,
+                               CallingConv::ID CallCC) {
   Module *M = F->getParent();
 
   Function *Wrapper = Function::Create(Ty, Function::PrivateLinkage,
                                        F->getName() + "_bitcast", M);
-  Wrapper->setAttributes(F->getAttributes());
+  Wrapper->setCallingConv(CallCC);
+  Wrapper->setAttributes(AttributeList::get(M->getContext(),
+                                            AttributeList::FunctionIndex,
+                                            F->getAttributes().getFnAttrs()));
   BasicBlock *BB = BasicBlock::Create(M->getContext(), "body", Wrapper);
   const DataLayout &DL = BB->getDataLayout();
   IRBuilder<> Builder(BB);
@@ -131,9 +138,11 @@ static Function *createWrapper(Function *F, FunctionType *Ty) {
   Type *ExpectedRtnType = F->getFunctionType()->getReturnType();
   Type *RtnType = Ty->getReturnType();
 
+  bool CCMismatch = (CallCC == CallingConv::WASM_Multivalue) !=
+                    (F->getCallingConv() == CallingConv::WASM_Multivalue);
   if ((F->getFunctionType()->getNumParams() != Ty->getNumParams()) ||
       (F->getFunctionType()->isVarArg() != Ty->isVarArg()) ||
-      (ExpectedRtnType != RtnType))
+      (ExpectedRtnType != RtnType) || CCMismatch)
     WrapperNeeded = true;
 
   for (; AI != AE && PI != PE; ++AI, ++PI) {
@@ -148,6 +157,10 @@ static Function *createWrapper(Function *F, FunctionType *Ty) {
       } else if (ArgType->isStructTy() || ParamType->isStructTy()) {
         LLVM_DEBUG(dbgs() << "createWrapper: struct param type in bitcast: "
                           << F->getName() << "\n");
+        if (CCMismatch) {
+          TypeMismatch = true;
+          break;
+        }
         WrapperNeeded = false;
       } else {
         LLVM_DEBUG(dbgs() << "createWrapper: arg type mismatch calling: "
@@ -168,6 +181,7 @@ static Function *createWrapper(Function *F, FunctionType *Ty) {
         Args.push_back(&*AI);
 
     CallInst *Call = Builder.CreateCall(F, Args);
+    Call->setCallingConv(F->getCallingConv());
 
     // Determine what value to return.
     if (RtnType->isVoidTy()) {
@@ -183,7 +197,10 @@ static Function *createWrapper(Function *F, FunctionType *Ty) {
     } else if (RtnType->isStructTy() || ExpectedRtnType->isStructTy()) {
       LLVM_DEBUG(dbgs() << "createWrapper: struct return type in bitcast: "
                         << F->getName() << "\n");
-      WrapperNeeded = false;
+      if (CCMismatch)
+        TypeMismatch = true;
+      else
+        WrapperNeeded = false;
     } else {
       LLVM_DEBUG(dbgs() << "createWrapper: return type mismatch calling: "
                         << F->getName() << "\n");
@@ -198,7 +215,10 @@ static Function *createWrapper(Function *F, FunctionType *Ty) {
     Wrapper->eraseFromParent();
     Wrapper = Function::Create(Ty, Function::PrivateLinkage,
                                F->getName() + "_bitcast_invalid", M);
-    Wrapper->setAttributes(F->getAttributes());
+    Wrapper->setCallingConv(CallCC);
+    Wrapper->setAttributes(AttributeList::get(M->getContext(),
+                                              AttributeList::FunctionIndex,
+                                              F->getAttributes().getFnAttrs()));
     IRBuilder<> Builder(BasicBlock::Create(M->getContext(), "body", Wrapper));
     Builder.CreateUnreachable();
   } else if (!WrapperNeeded) {
@@ -260,16 +280,18 @@ static bool fixFunctionBitcasts(Module &M) {
     }
   }
 
-  DenseMap<std::pair<Function *, FunctionType *>, Function *> Wrappers;
+  DenseMap<std::tuple<Function *, FunctionType *, CallingConv::ID>, Function *>
+      Wrappers;
 
   for (auto &UseFunc : Uses) {
     CallBase *CB = UseFunc.first;
     Function *F = UseFunc.second;
     FunctionType *Ty = CB->getFunctionType();
+    CallingConv::ID CallCC = CB->getCallingConv();
 
-    auto Pair = Wrappers.try_emplace(std::make_pair(F, Ty));
+    auto Pair = Wrappers.try_emplace(std::make_tuple(F, Ty, CallCC));
     if (Pair.second)
-      Pair.first->second = createWrapper(F, Ty);
+      Pair.first->second = createWrapper(F, Ty, CallCC);
 
     Function *Wrapper = Pair.first->second;
     if (!Wrapper)

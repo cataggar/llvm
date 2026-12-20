@@ -135,6 +135,7 @@ static bool addMissingPrototypes(Module &M) {
 
     Function *NewF =
         Function::Create(NewType, F.getLinkage(), F.getName() + ".fixed_sig");
+    NewF->setCallingConv(F.getCallingConv());
     NewF->setAttributes(F.getAttributes());
     NewF->removeFnAttr("no-prototype");
     Replacements.emplace_back(&F, NewF);

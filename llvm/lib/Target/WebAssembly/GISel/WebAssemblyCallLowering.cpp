@@ -273,7 +273,9 @@ bool WebAssemblyCallLowering::lowerFormalArguments(
   LLVMContext &Ctx = MIRBuilder.getContext();
   const CallingConv::ID CallConv = F.getCallingConv();
 
-  if (!callingConvSupported(CallConv))
+  if (!callingConvSupported(CallConv) ||
+      (CallConv == CallingConv::WASM_Multivalue &&
+       !MF.getSubtarget<WebAssemblySubtarget>().hasMultivalue()))
     return false;
 
   if (typeContainsReference(F.getReturnType()))
@@ -417,7 +419,9 @@ bool WebAssemblyCallLowering::lowerCall(MachineIRBuilder &MIRBuilder,
   const Function &F = MF.getFunction();
 
   CallingConv::ID CallConv = Info.CallConv;
-  if (!callingConvSupported(CallConv))
+  if (!callingConvSupported(CallConv) ||
+      (CallConv == CallingConv::WASM_Multivalue &&
+       !MF.getSubtarget<WebAssemblySubtarget>().hasMultivalue()))
     return false;
 
   if (typeContainsReference(Info.OrigRet.Ty))

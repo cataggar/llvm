@@ -5,6 +5,7 @@
 // RUN: %clang_cc1 -triple i386-pc-linux-gnu -o - -emit-llvm -debug-info-kind=limited %s | FileCheck %s --check-prefix=LINUX32
 // RUN: %clang_cc1 -triple armv7--linux-gnueabihf -o - -emit-llvm -debug-info-kind=limited %s | FileCheck %s --check-prefix=ARM
 // RUN: %clang_cc1 -triple spirv64-unknown-unknown -o - -emit-llvm -debug-info-kind=limited %s | FileCheck %s --check-prefix=SPIRV
+// RUN: %clang_cc1 -triple wasm32-unknown-unknown -target-feature +multivalue -o - -emit-llvm -debug-info-kind=limited %s | FileCheck %s --check-prefix=WASM
 
 //  enum CallingConv {
 //    CC_C,           // __attribute__((cdecl))
@@ -139,6 +140,14 @@ __attribute__((pcs("aapcs-vfp"))) int add_aapcs_vfp(int a, int b) {
 // SPIRV: !DISubprogram({{.*}}"add_spir", {{.*}}type: ![[FTY:[0-9]+]]
 // SPIRV: ![[FTY]] = !DISubroutineType({{.*}}cc: DW_CC_LLVM_SpirFunction,
 int add_spir(int a, int b) {
+  return a+b;
+}
+#endif
+
+#ifdef __wasm__
+// WASM: !DISubprogram({{.*}}"add_wasm_multivalue", {{.*}}type: ![[FTY:[0-9]+]]
+// WASM: ![[FTY]] = !DISubroutineType({{.*}}cc: DW_CC_LLVM_WasmMultivalue,
+__attribute__((wasm_multivalue)) int add_wasm_multivalue(int a, int b) {
   return a+b;
 }
 #endif

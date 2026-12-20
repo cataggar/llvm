@@ -12882,6 +12882,29 @@ bool Sema::CheckFunctionDeclaration(Scope *S, FunctionDecl *NewFD,
   if (DeclIsDefn && Context.getTargetInfo().getTriple().isAArch64())
     ARM().CheckSMEFunctionDefAttributes(NewFD);
 
+  if (Context.getTargetInfo().getTriple().isWasm() &&
+      NewFD->hasAttr<TargetAttr>()) {
+    if (const auto *FT = NewFD->getType()->getAs<FunctionType>();
+        FT && FT->getCallConv() == CC_WasmMultivalue) {
+      const auto *TA = NewFD->getAttr<TargetAttr>();
+      llvm::StringMap<bool> FeatureMap;
+      Context.getFunctionFeatureMap(FeatureMap, NewFD);
+      if (!FeatureMap.lookup("multivalue")) {
+        Diag(TA->getLocation(), diag::err_wasm_multivalue_requires_feature);
+        NewFD->setInvalidDecl();
+      } else {
+        bool TUHasSIMD128 = Context.getTargetInfo().hasFeature("simd128");
+        bool FnHasSIMD128 =
+            FeatureMap.lookup("simd128") || FeatureMap.lookup("fp16");
+        if (FnHasSIMD128 != TUHasSIMD128) {
+          Diag(TA->getLocation(), diag::err_wasm_multivalue_target_simd128)
+              << FnHasSIMD128;
+          NewFD->setInvalidDecl();
+        }
+      }
+    }
+  }
+
   return Redeclaration;
 }
 

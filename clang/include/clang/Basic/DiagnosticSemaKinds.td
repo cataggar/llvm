@@ -14339,6 +14339,9 @@ def err_wasm_builtin_test_fp_sig_cannot_include_struct_or_union
 def err_wasm_multivalue_requires_feature : Error<
   "the 'wasm_multivalue' calling convention requires the 'multivalue' target "
   "feature to be enabled">;
+def err_wasm_multivalue_target_simd128 : Error<
+  "the 'wasm_multivalue' calling convention cannot be combined with a 'target' "
+  "attribute that %select{disables|enables}0 the 'simd128' feature">;
 
 // OpenACC diagnostics.
 def warn_acc_routine_unimplemented
