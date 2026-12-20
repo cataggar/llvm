@@ -106,6 +106,8 @@ void tools::gcc::Common::ConstructJob(Compilation &C, const JobAction &JA,
     CmdArgs.push_back("-m32");
     break;
   case llvm::Triple::x86_64:
+    CmdArgs.push_back(getToolChain().getTriple().isX32() ? "-mx32" : "-m64");
+    break;
   case llvm::Triple::ppc64:
   case llvm::Triple::ppc64le:
     CmdArgs.push_back("-m64");

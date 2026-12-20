@@ -214,6 +214,29 @@
 // RUN:   --stdlib=platform --rtlib=platform --unwindlib=platform 2>&1 | FileCheck %s --check-prefix=MUSL_X32
 // MUSL_X32: "-dynamic-linker" "/lib/ld-musl-x32.so.1"
 
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-muslx32 -mx32 --sysroot= 2>&1 | FileCheck %s --check-prefix=MUSL_X32_MX32
+// MUSL_X32_MX32: "-cc1" "-triple" "x86_64-unknown-linux-muslx32"
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32 -mx32 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32
+// LIBCLESS_X32: "-cc1" "-triple" "x86_64-unknown-linux-x32"
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32 -m64 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32_M64
+// LIBCLESS_X32_M64: "-cc1" "-triple" "x86_64-unknown-linux"
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32 -m32 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32_M32
+// LIBCLESS_X32_M32: "-cc1" "-triple" "i386-unknown-linux"
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32-macho -m64 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32_MACHO_M64
+// LIBCLESS_X32_MACHO_M64: Target: x86_64-unknown-linux-macho
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32-macho -m32 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32_MACHO_M32
+// LIBCLESS_X32_MACHO_M32: Target: i386-unknown-linux-macho
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32-coff -m64 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32_COFF_M64
+// LIBCLESS_X32_COFF_M64: "-cc1" "-triple" "x86_64-unknown-linux-coff"
+// RUN: %clang -### -c %s --target=x86_64-unknown-linux-x32-coff -m32 --sysroot= 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32_COFF_M32
+// LIBCLESS_X32_COFF_M32: "-cc1" "-triple" "i386-unknown-linux-coff"
+// RUN: %clang -### %s --target=x86_64-unknown-linux-x32 --sysroot=%S/Inputs/debian_multiarch_tree \
+// RUN:   --stdlib=platform --rtlib=platform --unwindlib=platform 2>&1 | FileCheck %s --check-prefix=LIBCLESS_X32_MULTIARCH
+// LIBCLESS_X32_MULTIARCH-NOT: x86_64-linux-gnu
+// LIBCLESS_X32_MULTIARCH: "-m" "elf32_x86_64"
+// LIBCLESS_X32_MULTIARCH-NOT: x86_64-linux-gnu
+
 /// -r suppresses -dynamic-linker, default -l, and crt*.o like -nostdlib.
 // RUN: %clang -### %s --target=x86_64-linux-gnu --sysroot=%S/Inputs/debian_multiarch_tree \
 // RUN:   -ccc-install-dir %S/Inputs/basic_linux_tree/usr/bin -resource-dir=%S/Inputs/resource_dir \

@@ -820,12 +820,38 @@ TEST_F(TargetLibraryInfoTest, IsErrnoGlobal) {
   EXPECT_TRUE(TLII(Triple("riscv32-unknown-linux-musl")).isErrnoFunctionCall());
   EXPECT_TRUE(TLII(Triple("x86_64-pc-windows-msvc")).isErrnoFunctionCall());
   EXPECT_TRUE(TLII(Triple("x86_64-unknown-linux-gnu")).isErrnoFunctionCall());
+  EXPECT_TRUE(
+      TLII(Triple("x86_64-unknown-linux-gnux32")).isErrnoFunctionCall());
+  EXPECT_TRUE(
+      TLII(Triple("x86_64-unknown-linux-muslx32")).isErrnoFunctionCall());
 
-  // Unknown.
+  // Unknown / libc-less.
   EXPECT_FALSE(TLII(Triple("aarch64-unknown-unknown")).isErrnoFunctionCall());
   EXPECT_FALSE(TLII(Triple("arm-none-eabi")).isErrnoFunctionCall());
   EXPECT_FALSE(TLII(Triple("powerpc-none-none")).isErrnoFunctionCall());
   EXPECT_FALSE(TLII(Triple("x86_64-pc-linux")).isErrnoFunctionCall());
+  EXPECT_FALSE(TLII(Triple("x86_64-unknown-linux-x32")).isErrnoFunctionCall());
+}
+
+TEST(TargetLibraryInfoX32Test, Availability) {
+  auto Has = [](const char *TT, LibFunc F) {
+    TargetLibraryInfoImpl TLII{Triple(TT)};
+    return TargetLibraryInfo(TLII).has(F);
+  };
+
+  // gnux32 implies glibc; muslx32 implies musl; x32 implies neither.
+  for (LibFunc F : {LibFunc_bcmp, LibFunc_memalign}) {
+    EXPECT_TRUE(Has("x86_64-unknown-linux-gnux32", F));
+    EXPECT_TRUE(Has("x86_64-unknown-linux-muslx32", F));
+    EXPECT_FALSE(Has("x86_64-unknown-linux-x32", F));
+  }
+
+  for (LibFunc F : {LibFunc_dunder_strdup, LibFunc_fopen64, LibFunc_sqrt_finite,
+                    LibFunc_getc_unlocked}) {
+    EXPECT_TRUE(Has("x86_64-unknown-linux-gnux32", F));
+    EXPECT_FALSE(Has("x86_64-unknown-linux-muslx32", F));
+    EXPECT_FALSE(Has("x86_64-unknown-linux-x32", F));
+  }
 }
 
 TEST(TargetLibraryInfoBSDTest, Availability) {

@@ -81,6 +81,8 @@ std::string Linux::getMultiarchTriple(const Driver &D,
       return "x86_64-linux-android";
     if (TargetEnvironment == llvm::Triple::GNUX32)
       return "x86_64-linux-gnux32";
+    if (TargetEnvironment == llvm::Triple::X32)
+      return TargetTriple.str();
     return "x86_64-linux-gnu";
   case llvm::Triple::aarch64:
     if (IsAndroid)

@@ -773,6 +773,16 @@ static llvm::Triple computeTargetTriple(const Driver &D, StringRef TargetTriple,
                            options::OPT_m32, options::OPT_m16,
                            options::OPT_maix32, options::OPT_maix64);
   if (A) {
+    auto StripX32Environment = [](llvm::Triple &T) {
+      llvm::Triple Stripped(T.getArchName(), T.getVendorName(), T.getOSName());
+      if (T.getObjectFormat() != Stripped.getObjectFormat())
+        T = llvm::Triple(
+            T.getArchName(), T.getVendorName(), T.getOSName(),
+            llvm::Triple::getObjectFormatTypeName(T.getObjectFormat()));
+      else
+        T = std::move(Stripped);
+    };
+
     llvm::Triple::ArchType AT = llvm::Triple::UnknownArch;
 
     if (A->getOption().matches(options::OPT_m64) ||
@@ -783,12 +793,14 @@ static llvm::Triple computeTargetTriple(const Driver &D, StringRef TargetTriple,
         Target.setEnvironment(llvm::Triple::GNU);
       else if (Target.getEnvironment() == llvm::Triple::MuslX32)
         Target.setEnvironment(llvm::Triple::Musl);
+      else if (Target.getEnvironment() == llvm::Triple::X32)
+        StripX32Environment(Target);
     } else if (A->getOption().matches(options::OPT_mx32) &&
                Target.get64BitArchVariant().getArch() == llvm::Triple::x86_64) {
       AT = llvm::Triple::x86_64;
       if (Target.getEnvironment() == llvm::Triple::Musl)
         Target.setEnvironment(llvm::Triple::MuslX32);
-      else
+      else if (!Target.isX32())
         Target.setEnvironment(llvm::Triple::GNUX32);
     } else if (A->getOption().matches(options::OPT_m32) ||
                A->getOption().matches(options::OPT_maix32)) {
@@ -805,6 +817,8 @@ static llvm::Triple computeTargetTriple(const Driver &D, StringRef TargetTriple,
           Target.setEnvironment(llvm::Triple::GNU);
         else if (Target.getEnvironment() == llvm::Triple::MuslX32)
           Target.setEnvironment(llvm::Triple::Musl);
+        else if (Target.getEnvironment() == llvm::Triple::X32)
+          StripX32Environment(Target);
       }
     } else if (A->getOption().matches(options::OPT_m16) &&
                Target.get32BitArchVariant().getArch() == llvm::Triple::x86) {

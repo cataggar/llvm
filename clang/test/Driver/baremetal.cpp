@@ -652,6 +652,23 @@
 // CHECK-PCX86_64ELF-SAME: "-lc"
 // CHECK-PCX86_64ELF-SAME: "-o" "a.out"
 
+// RUN: %clang -no-canonical-prefixes %s --sysroot= -### --target=x86_64-unknown-none-x32 2>&1 \
+// RUN:   | FileCheck --check-prefix=CHECK-PCX86_64X32 %s
+// RUN: %clang -no-canonical-prefixes %s --sysroot= -### --target=x86_64-unknown-none-x32-elf 2>&1 \
+// RUN:   | FileCheck --check-prefix=CHECK-PCX86_64X32 %s
+// CHECK-PCX86_64X32: InstalledDir: [[INSTALLEDDIR:.+]]
+// CHECK-PCX86_64X32: "-nostdsysteminc"
+// CHECK-PCX86_64X32-SAME: "-resource-dir" "[[RESOURCE:[^"]+]]"
+// CHECK-PCX86_64X32-SAME: "-internal-isystem" "[[INSTALLEDDIR]]{{[/\\]+}}..{{[/\\]+}}lib{{[/\\]+}}clang-runtimes{{[/\\]+[^"]*}}include{{[/\\]+}}c++{{[/\\]+}}v1"
+// CHECK-PCX86_64X32-SAME: "-internal-isystem" "[[RESOURCE]]{{[/\\]+}}include"
+// CHECK-PCX86_64X32-SAME: "-internal-isystem" "[[INSTALLEDDIR]]{{[/\\]+}}..{{[/\\]+}}lib{{[/\\]+}}clang-runtimes{{[/\\]+[^"]*}}include"
+// CHECK-PCX86_64X32-NEXT: ld{{(.exe)?}}" "-Bstatic" "-m" "elf32_x86_64"
+// CHECK-PCX86_64X32-SAME: "-L[[INSTALLEDDIR]]{{[/\\]+}}..{{[/\\]+}}lib{{[/\\]+}}clang-runtimes{{[/\\]+[^"]*}}lib"
+// CHECK-PCX86_64X32-SAME:"{{.*}}.o"
+// CHECK-PCX86_64X32-SAME: "{{[^"]*}}libclang_rt.builtins.a"
+// CHECK-PCX86_64X32-SAME: "-lc"
+// CHECK-PCX86_64X32-SAME: "-o" "a.out"
+
 // RUN: %clang -no-canonical-prefixes %s --sysroot= -### --target=loongarch32-unknown-elf 2>&1 \
 // RUN:   | FileCheck --check-prefix=CHECK-LA32ELF %s
 // CHECK-LA32ELF: InstalledDir: [[INSTALLEDDIR:.+]]

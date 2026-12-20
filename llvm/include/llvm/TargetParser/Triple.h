@@ -379,6 +379,9 @@ public:
     CODE16,
     EABI,
     EABIHF,
+    /// x86-64 ILP32 ABI (x32) without implying a specific C library (unlike
+    /// GNUX32 and MuslX32).
+    X32,
     Android,
     Musl,
     MuslABIN32,
@@ -858,7 +861,8 @@ public:
   bool isOSGlibc() const {
     return (getOS() == Triple::Linux || getOS() == Triple::KFreeBSD ||
             getOS() == Triple::Hurd) &&
-           !isAndroid() && !isMusl() && getEnvironment() != Triple::PAuthTest;
+           !isAndroid() && !isMusl() && getEnvironment() != Triple::PAuthTest &&
+           getEnvironment() != Triple::X32;
   }
 
   /// Tests whether the OS is AIX.
@@ -1250,10 +1254,11 @@ public:
     return Env == Triple::GNUABIN32 || Env == Triple::MuslABIN32;
   }
 
-  /// Tests whether the target is X32.
+  /// Tests whether the target uses the x86-64 ILP32 (x32) ABI.
   bool isX32() const {
     EnvironmentType Env = getEnvironment();
-    return Env == Triple::GNUX32 || Env == Triple::MuslX32;
+    return Env == Triple::X32 || Env == Triple::GNUX32 ||
+           Env == Triple::MuslX32;
   }
 
   /// Tests whether the target is eBPF.

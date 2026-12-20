@@ -117,11 +117,66 @@ TEST(TripleTest, ParsedIDs) {
   EXPECT_EQ(Triple::Linux, T.getOS());
   EXPECT_EQ(Triple::Musl, T.getEnvironment());
 
+  T = Triple("x86_64-pc-linux-gnux32");
+  EXPECT_EQ(Triple::x86_64, T.getArch());
+  EXPECT_EQ(Triple::PC, T.getVendor());
+  EXPECT_EQ(Triple::Linux, T.getOS());
+  EXPECT_EQ(Triple::GNUX32, T.getEnvironment());
+  EXPECT_TRUE(T.isX32());
+  EXPECT_TRUE(T.isGNUEnvironment());
+  EXPECT_TRUE(T.isOSGlibc());
+  EXPECT_FALSE(T.isMusl());
+
   T = Triple("x86_64-pc-linux-muslx32");
   EXPECT_EQ(Triple::x86_64, T.getArch());
   EXPECT_EQ(Triple::PC, T.getVendor());
   EXPECT_EQ(Triple::Linux, T.getOS());
   EXPECT_EQ(Triple::MuslX32, T.getEnvironment());
+  EXPECT_TRUE(T.isX32());
+  EXPECT_FALSE(T.isGNUEnvironment());
+  EXPECT_FALSE(T.isOSGlibc());
+  EXPECT_TRUE(T.isMusl());
+
+  T = Triple("x86_64-pc-linux-x32");
+  EXPECT_EQ(Triple::x86_64, T.getArch());
+  EXPECT_EQ(Triple::PC, T.getVendor());
+  EXPECT_EQ(Triple::Linux, T.getOS());
+  EXPECT_EQ(Triple::X32, T.getEnvironment());
+  EXPECT_EQ("x32", Triple::getEnvironmentTypeName(T.getEnvironment()));
+  EXPECT_TRUE(T.isX32());
+  EXPECT_FALSE(T.isGNUEnvironment());
+  EXPECT_FALSE(T.isOSGlibc());
+  EXPECT_FALSE(T.isMusl());
+
+  T = Triple("x86_64-unknown-linux-x32");
+  EXPECT_EQ(Triple::x86_64, T.getArch());
+  EXPECT_EQ(Triple::UnknownVendor, T.getVendor());
+  EXPECT_EQ(Triple::Linux, T.getOS());
+  EXPECT_EQ(Triple::X32, T.getEnvironment());
+  EXPECT_TRUE(T.isX32());
+  EXPECT_FALSE(T.isGNUEnvironment());
+  EXPECT_FALSE(T.isOSGlibc());
+  EXPECT_FALSE(T.isMusl());
+
+  T = Triple("x86_64-unknown-none-x32");
+  EXPECT_EQ(Triple::x86_64, T.getArch());
+  EXPECT_EQ(Triple::UnknownVendor, T.getVendor());
+  EXPECT_EQ(Triple::UnknownOS, T.getOS());
+  EXPECT_EQ(Triple::X32, T.getEnvironment());
+  EXPECT_TRUE(T.isX32());
+  EXPECT_FALSE(T.isGNUEnvironment());
+  EXPECT_FALSE(T.isOSGlibc());
+  EXPECT_FALSE(T.isMusl());
+
+  T = Triple("x86_64-unknown-linux-gnu");
+  EXPECT_FALSE(T.isX32());
+
+  T = Triple("x86_64-unknown-linux-musl");
+  EXPECT_FALSE(T.isX32());
+
+  T = Triple("x86_64-unknown-linux-x64");
+  EXPECT_EQ(Triple::UnknownEnvironment, T.getEnvironment());
+  EXPECT_FALSE(T.isX32());
 
   T = Triple("x86_64-pc-hurd-gnu");
   EXPECT_EQ(Triple::x86_64, T.getArch());
@@ -2185,6 +2240,7 @@ TEST(TripleTest, Normalization) {
             Triple::normalize("i386-mingw32")); // i386-pc-mingw32
   EXPECT_EQ("x86_64-unknown-linux-gnu",
             Triple::normalize("x86_64-linux-gnu")); // x86_64-pc-linux-gnu
+  EXPECT_EQ("x86_64-unknown-linux-x32", Triple::normalize("x86_64-linux-x32"));
   EXPECT_EQ("i486-unknown-linux-gnu",
             Triple::normalize("i486-linux-gnu")); // i486-pc-linux-gnu
   EXPECT_EQ("i386-redhat-linux",
@@ -4326,6 +4382,15 @@ TEST(DataLayoutTest, SystemZZOS) {
   EXPECT_THAT(TT32.computeDataLayout(), testing::HasSubstr("-p:32:32"));
   EXPECT_THAT(TT32.computeDataLayout(),
               testing::Not(testing::HasSubstr("-p1:32:32")));
+}
+
+TEST(DataLayoutTest, X86_64X32) {
+  Triple X32 = Triple("x86_64-unknown-linux-x32");
+  EXPECT_EQ(X32.computeDataLayout(),
+            Triple("x86_64-unknown-linux-gnux32").computeDataLayout());
+  EXPECT_THAT(X32.computeDataLayout(), testing::HasSubstr("-p:32:32"));
+  EXPECT_THAT(Triple("x86_64-unknown-linux-gnu").computeDataLayout(),
+              testing::Not(testing::HasSubstr("-p:32:32")));
 }
 
 } // end anonymous namespace

@@ -48,10 +48,12 @@ static bool isPPCBareMetal(const llvm::Triple &Triple) {
          Triple.getEnvironment() == llvm::Triple::EABI;
 }
 
-/// Is the triple {ix86,x86_64}-*-none-elf?
+/// Is the triple {ix86,x86_64}-*-none-elf or x86_64-*-none-x32[-elf]?
 static bool isX86BareMetal(const llvm::Triple &Triple) {
   return Triple.isX86() && Triple.getOS() == llvm::Triple::UnknownOS &&
-         Triple.getEnvironmentName() == "elf";
+         (Triple.getEnvironmentName() == "elf" ||
+          (Triple.isX86_64() && Triple.isOSBinFormatELF() &&
+           Triple.getEnvironment() == llvm::Triple::X32));
 }
 
 /// Is the triple loongarch{32,64}-*-none-elf?
