@@ -1,5 +1,6 @@
 ; RUN: llc -mtriple=arm-eabi        %s -o - | FileCheck %s
 ; RUN: llc -mtriple=thumbv7-windows %s -o - | FileCheck %s -check-prefix=CHECK-WIN
+; RUN: llc -mtriple=thumbv7-unknown-uefi -verify-machineinstrs %s -o - | FileCheck %s -check-prefix=CHECK-WIN
 
 ; The Windows runtime doesn't have these.
 ; CHECK-WIN-NOT: __ashldi3
