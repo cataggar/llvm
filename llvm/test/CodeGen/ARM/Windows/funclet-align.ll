@@ -3,6 +3,7 @@
 ; constant pool load across funclets can end up out of range.
 
 ; RUN: llc -mtriple=thumbv7-windows-msvc -stop-after=arm-cp-islands < %s | FileCheck %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -mattr=+vfp3 -stop-after=arm-cp-islands < %s | FileCheck %s
 
 declare void @g(i32)
 declare void @use(float)

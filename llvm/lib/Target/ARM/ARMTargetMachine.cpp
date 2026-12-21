@@ -558,7 +558,9 @@ void ARMPassConfig::addPreEmitPass2() {
   addPass(createARMBranchTargetsPass());
   // Inserts traps after calls that end a function or funclet, so it has to
   // come before ARMConstantIslands.
-  if (TM->getTargetTriple().isOSWindows())
+  if (TM->getTargetTriple().isOSWindows() ||
+      (TM->getTargetTriple().isUEFI() &&
+       TM->getTargetTriple().isOSBinFormatCOFF()))
     addPass(createARMAvoidTrailingCallPass());
   // Inserts Constant Islands. Block sizes cannot be increased after this point,
   // as this may push the branch ranges and load offsets of accessing constant

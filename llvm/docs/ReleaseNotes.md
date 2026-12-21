@@ -409,6 +409,11 @@ Makes programs 10x faster by doing Special New Thing.
 * The `hlt` instruction is now supported on A/R-profile architectures earlier
   than Armv8, where it is undefined. This is required by the Arm semihosting
   specification v2.0 and supported in GNU binutils since v2.33.
+* Added support for the `thumbv7-unknown-uefi` target. It follows the Windows
+  ARM (ARMNT) Thumb-2 COFF conventions (`r11` frame pointer, `__chkstk` stack
+  probing, `movw`/`movt` global addressing, and SEH unwind information),
+  defaults to base AAPCS soft-float per UEFI 2.11 section 2.3.5, and produces
+  PE/COFF objects.
 
 ### Changes to the AVR Backend
 

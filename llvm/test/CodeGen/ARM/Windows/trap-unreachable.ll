@@ -4,9 +4,12 @@
 
 ; RUN: split-file %s %t
 ; RUN: llc -mtriple=thumbv7-windows-gnu < %t/noreturn.ll | FileCheck --check-prefix=SEH %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -verify-machineinstrs < %t/noreturn.ll | FileCheck --check-prefix=SEH %s
 ; RUN: llc -mtriple=thumbv7-windows-gnu -exception-model=dwarf < %t/noreturn.ll | FileCheck --check-prefix=DWARF %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -exception-model=dwarf -verify-machineinstrs < %t/noreturn.ll | FileCheck --check-prefix=DWARF %s
 ; RUN: llc -mtriple=thumbv7-linux-gnueabihf < %t/noreturn.ll | FileCheck --check-prefix=ELF %s
 ; RUN: llc -mtriple=thumbv7-windows-msvc < %t/funclet.ll | FileCheck --check-prefix=FUNCLET %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -verify-machineinstrs < %t/funclet.ll | FileCheck --check-prefix=FUNCLET %s
 
 ;--- noreturn.ll
 declare void @abort() noreturn
