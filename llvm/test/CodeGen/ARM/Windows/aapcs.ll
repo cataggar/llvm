@@ -1,4 +1,5 @@
 ; RUN: llc -mtriple=thumbv7-windows-itanium -mcpu=cortex-a9 -o - %s | FileCheck %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -mcpu=cortex-a9 -verify-machineinstrs -o - %s | FileCheck %s
 
 ; AAPCS mandates an 8-byte stack alignment.  The alloca is implicitly aligned,
 ; and no bic is required.

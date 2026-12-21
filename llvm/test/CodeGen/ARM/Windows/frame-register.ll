@@ -1,5 +1,7 @@
 ; RUN: llc -mtriple thumbv7-windows -frame-pointer=all -filetype asm -o - %s \
 ; RUN:     | FileCheck %s
+; RUN: llc -mtriple thumbv7-unknown-uefi -frame-pointer=all -verify-machineinstrs -filetype asm -o - %s \
+; RUN:     | FileCheck %s
 
 declare void @callee(i32)
 

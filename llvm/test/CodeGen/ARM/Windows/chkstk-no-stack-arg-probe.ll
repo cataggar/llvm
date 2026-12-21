@@ -1,5 +1,7 @@
 ; RUN: llc -mtriple=thumbv7-windows -verify-machineinstrs %s -o - \
 ; RUN:  | FileCheck %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -mattr=+vfp3 -verify-machineinstrs %s -o - \
+; RUN:  | FileCheck %s
 
 define arm_aapcs_vfpcc void @check_watermark() "no-stack-arg-probe" {
 entry:

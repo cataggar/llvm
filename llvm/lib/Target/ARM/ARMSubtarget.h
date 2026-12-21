@@ -428,7 +428,7 @@ public:
 
   MCPhysReg getFramePointerReg() const {
     if (isTargetDarwin() ||
-        (!isTargetWindows() && isThumb() && !createAAPCSFrameChain()))
+        (!isTargetWindowsOrUEFI() && isThumb() && !createAAPCSFrameChain()))
       return ARM::R7;
     return ARM::R11;
   }

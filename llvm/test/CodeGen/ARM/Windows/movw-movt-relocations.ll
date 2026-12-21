@@ -1,5 +1,7 @@
 ; RUN: llc -mtriple=thumbv7-windows -o - %s \
 ; RUN:   | FileCheck %s -check-prefix CHECK-WINDOWS
+; RUN: llc -mtriple=thumbv7-unknown-uefi -verify-machineinstrs -o - %s \
+; RUN:   | FileCheck %s -check-prefix CHECK-WINDOWS
 
 ; RUN: llc -mtriple=thumbv7-eabi -o - %s \
 ; RUN:   | FileCheck %s -check-prefix CHECK-EABI

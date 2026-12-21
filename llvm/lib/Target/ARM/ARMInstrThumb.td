@@ -1557,16 +1557,16 @@ def tInt_eh_sjlj_longjmp : XI<(outs), (ins tGPR:$src, tGPR:$scratch),
                               AddrModeNone, 0, IndexModeNone,
                               Pseudo, NoItinerary, "", "",
                               [(ARMeh_sjlj_longjmp tGPR:$src, tGPR:$scratch)]>,
-                             Requires<[IsThumb,IsNotWindows]>;
+                             Requires<[IsThumb,IsNotWindowsOrUEFI]>;
 
 // This gets lowered to an instruction sequence of 12 bytes
-// (Windows is Thumb2-only)
+// (Windows and UEFI are Thumb2-only)
 let isBarrier = 1, hasSideEffects = 1, isTerminator = 1, isCodeGenOnly = 1,
     Size = 12, Defs = [ R11, LR, SP ] in
 def tInt_WIN_eh_sjlj_longjmp
   : XI<(outs), (ins GPR:$src, GPR:$scratch), AddrModeNone, 0, IndexModeNone,
        Pseudo, NoItinerary, "", "", [(ARMeh_sjlj_longjmp GPR:$src, GPR:$scratch)]>,
-    Requires<[IsThumb,IsWindows]>;
+    Requires<[IsThumb2,IsWindowsOrUEFI]>;
 
 //===----------------------------------------------------------------------===//
 // Non-Instruction Patterns

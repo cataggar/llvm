@@ -1,4 +1,5 @@
 ; RUN: llc -mtriple thumbv7-windows -filetype asm -o - %s | FileCheck %s
+; RUN: llc -mtriple thumbv7-unknown-uefi -mattr=+vfp3 -verify-machineinstrs -filetype asm -o - %s | FileCheck %s
 
 @.str = private unnamed_addr constant [7 x i8] c"string\00", align 1
 

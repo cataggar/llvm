@@ -2734,7 +2734,7 @@ void ARMAsmPrinter::emitInstruction(const MachineInstr *MI) {
       .addImm(ARMCC::AL)
       .addReg(0));
 
-    if (STI.isTargetDarwin() || STI.isTargetWindows()) {
+    if (STI.isTargetDarwin() || STI.isTargetWindowsOrUEFI()) {
       // These platforms always use the same frame register
       EmitToStreamer(*OutStreamer, MCInstBuilder(ARM::LDRi12)
                                        .addReg(STI.getFramePointerReg())
@@ -2804,7 +2804,7 @@ void ARMAsmPrinter::emitInstruction(const MachineInstr *MI) {
       .addImm(ARMCC::AL)
       .addReg(0));
 
-    if (STI.isTargetDarwin() || STI.isTargetWindows()) {
+    if (STI.isTargetDarwin() || STI.isTargetWindowsOrUEFI()) {
       // These platforms always use the same frame register
       EmitToStreamer(*OutStreamer, MCInstBuilder(ARM::tLDRi)
                                        .addReg(STI.getFramePointerReg())

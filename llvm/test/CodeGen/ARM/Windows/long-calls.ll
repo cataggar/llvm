@@ -1,5 +1,7 @@
 ; RUN: llc -mtriple=thumbv7-windows -mcpu=cortex-a9 -relocation-model pic -mattr=+long-calls -o - %s \
 ; RUN:    | FileCheck %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -mcpu=cortex-a9 -relocation-model pic -mattr=+long-calls,+vfp3 -verify-machineinstrs -o - %s \
+; RUN:    | FileCheck %s
 
 declare arm_aapcs_vfpcc void @callee()
 

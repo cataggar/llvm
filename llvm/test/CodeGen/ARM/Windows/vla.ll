@@ -4,6 +4,10 @@
 ; RUN:  | FileCheck %s -check-prefix CHECK-LARGE-CODE
 ; RUN: llc -mtriple=thumbv7-windows-msvc -mcpu=cortex-a9 -o - %s \
 ; RUN:  | FileCheck %s -check-prefix CHECK-SMALL-CODE
+; RUN: llc -mtriple=thumbv7-unknown-uefi -mattr=+vfp3 -mcpu=cortex-a9 -verify-machineinstrs -o - %s \
+; RUN:  | FileCheck %s -check-prefix CHECK-SMALL-CODE
+; RUN: llc -mtriple=thumbv7-unknown-uefi -mattr=+vfp3 -mcpu=cortex-a9 -code-model=large -verify-machineinstrs -o - %s \
+; RUN:  | FileCheck %s -check-prefix CHECK-LARGE-CODE
 
 define arm_aapcs_vfpcc i8 @function(i32 %sz, i32 %idx) {
 entry:
