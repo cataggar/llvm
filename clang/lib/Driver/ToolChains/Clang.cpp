@@ -4536,7 +4536,8 @@ static void RenderCharacterOptions(const ArgList &Args, const llvm::Triple &T,
       bool IsARM = T.isARM() || T.isThumb() || T.isAArch64();
       CmdArgs.push_back("-fwchar-type=int");
       if (T.isOSzOS() ||
-          (IsARM && !(T.isOSWindows() || T.isOSNetBSD() || T.isOSOpenBSD())))
+          (IsARM && !(T.isOSWindows() || (T.isUEFI() && !T.isAArch64()) ||
+                      T.isOSNetBSD() || T.isOSOpenBSD())))
         CmdArgs.push_back("-fno-signed-wchar");
       else
         CmdArgs.push_back("-fsigned-wchar");
@@ -5599,6 +5600,12 @@ void Clang::ConstructJob(Compilation &C, const JobAction &JA,
     if (Failure || Version < 7)
       D.Diag(diag::err_target_unsupported_arch) << Triple.getArchName()
                                                 << TripleStr;
+  } else if (Triple.isUEFI() && (Triple.getArch() == llvm::Triple::arm ||
+                                 Triple.getArch() == llvm::Triple::thumb)) {
+    if (arm::getARMSubArchVersionNumber(Triple) < 7 ||
+        !arm::isARMAProfile(Triple))
+      D.Diag(diag::err_target_unsupported_arch)
+          << Triple.getArchName() << TripleStr;
   }
 
   // Push all default warning arguments that are specific to

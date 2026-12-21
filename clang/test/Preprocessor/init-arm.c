@@ -5,6 +5,22 @@
 // ARM-MSVC-NOT:#define __ARM_DWARF_EH__ 1
 // ARM-MSVC: #define __ARM_SIZEOF_WCHAR_T 2
 
+// RUN: %clang_cc1 -E -dM -ffreestanding -triple=thumbv7-unknown-uefi -target-abi aapcs -target-feature +soft-float -target-feature +soft-float-abi < /dev/null | FileCheck -match-full-lines -check-prefix ARM-UEFI %s
+//
+// ARM-UEFI-NOT:#define _M_ARM_NT 1
+// ARM-UEFI-NOT:#define _WIN32 1
+// ARM-UEFI-NOT:#define __ARM_DWARF_EH__ 1
+// ARM-UEFI-NOT:#define __ARM_EABI__ 1
+// ARM-UEFI-NOT:#define __ARM_NEON 1
+// ARM-UEFI: #define __ARM_PCS 1
+// ARM-UEFI-NOT:#define __ARM_PCS_VFP 1
+// ARM-UEFI: #define __ARM_SIZEOF_WCHAR_T 2
+// ARM-UEFI: #define __SOFTFP__ 1
+// ARM-UEFI-NOT:#define __THUMB_INTERWORK__ 1
+// ARM-UEFI: #define __UEFI__ 1
+// ARM-UEFI: #define __WCHAR_TYPE__ unsigned short
+// ARM-UEFI: #define __thumb2__ 1
+
 // RUN: %clang_cc1 -E -dM -ffreestanding -triple=arm-none-none < /dev/null | FileCheck -match-full-lines -check-prefix ARM %s
 // RUN: %clang_cc1 -x c++ -E -dM -ffreestanding -triple=arm-none-none < /dev/null | FileCheck -match-full-lines -check-prefix ARM -check-prefix ARM-CXX %s
 //

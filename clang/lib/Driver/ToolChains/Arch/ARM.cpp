@@ -293,7 +293,7 @@ void arm::setArchNameInTriple(const Driver &D, const ArgList &Args,
                       // Thumb2 is the default for Fuchsia.
                       Triple.isOSFuchsia() ||
                       // FIXME: this is invalid for WindowsCE
-                      Triple.isOSWindows();
+                      Triple.isOSWindowsOrUEFI();
 
   // Check if ARM ISA was explicitly selected (using -mno-thumb or -marm) for
   // M-Class CPUs/architecture variants, which is not supported.
@@ -340,9 +340,9 @@ void arm::setArchNameInTriple(const Driver &D, const ArgList &Args,
   }
 
   // Assembly files should start in ARM mode, unless arch is M-profile, or
-  // -mthumb has been passed explicitly to the assembler. Windows is always
-  // thumb.
-  if (IsThumb || IsMProfile || Triple.isOSWindows()) {
+  // -mthumb has been passed explicitly to the assembler. Windows and UEFI are
+  // always thumb.
+  if (IsThumb || IsMProfile || Triple.isOSWindowsOrUEFI()) {
     if (IsBigEndian)
       ArchName = "thumbeb";
     else
@@ -357,6 +357,8 @@ void arm::setFloatABIInTriple(const Driver &D, const ArgList &Args,
     Triple.setEnvironment(llvm::Triple::OpenHOS);
     return;
   }
+  if (Triple.isUEFI())
+    return;
 
   bool isHardFloat =
       (arm::getARMFloatABI(D, Triple, Args) == arm::FloatABI::Hard);
@@ -461,6 +463,11 @@ arm::FloatABI arm::getDefaultFloatABI(const llvm::Triple &Triple) {
     if (Triple.isOSBinFormatMachO() && !useAAPCSForMachO(Triple))
       return FloatABI::Soft;
     return FloatABI::Hard;
+
+  case llvm::Triple::UEFI:
+    // UEFI Spec 2.11 section 2.3.5 prohibits hardware floating-point/SIMD
+    // operations and coprocessor argument passing by default on AArch32.
+    return FloatABI::Soft;
 
   case llvm::Triple::NetBSD:
     switch (Triple.getEnvironment()) {
@@ -1053,8 +1060,18 @@ fp16_fml_fallthrough:
     Features.push_back("+reserve-r9");
 
   // The kext linker doesn't know how to deal with movw/movt.
-  if (KernelOrKext || Args.hasArg(options::OPT_mno_movt))
+  // ARM UEFI COFF requires movw/movt relocations (IMAGE_REL_ARM_MOV32T).
+  if (Arg *A = Args.getLastArg(options::OPT_mno_movt)) {
+    if (Triple.isUEFI()) {
+      if (!ForMultilib)
+        D.Diag(diag::err_drv_unsupported_opt_for_target)
+            << A->getSpelling() << Triple.str();
+    } else {
+      Features.push_back("+no-movt");
+    }
+  } else if (KernelOrKext) {
     Features.push_back("+no-movt");
+  }
 
   if (Args.hasArg(options::OPT_mno_neg_immediates))
     Features.push_back("+no-neg-immediates");
