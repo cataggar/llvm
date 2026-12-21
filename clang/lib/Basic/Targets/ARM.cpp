@@ -32,7 +32,7 @@ void ARMTargetInfo::setABIAAPCS() {
 
   bool IsNetBSD = T.isOSNetBSD();
   bool IsOpenBSD = T.isOSOpenBSD();
-  if (!T.isOSWindows() && !IsNetBSD && !IsOpenBSD)
+  if (!T.isOSWindowsOrUEFI() && !IsNetBSD && !IsOpenBSD)
     WCharType = UnsignedInt;
 
   UseBitFieldTypeAlignment = true;
@@ -274,7 +274,7 @@ ARMTargetInfo::ARMTargetInfo(const llvm::Triple &Triple,
     } else {
       setABI("apcs-gnu");
     }
-  } else if (Triple.isOSWindows()) {
+  } else if (Triple.isOSWindowsOrUEFI()) {
     // FIXME: this is invalid for WindowsCE
     setABI("aapcs");
   } else {
@@ -793,14 +793,14 @@ void ARMTargetInfo::getTargetDefines(const LangOptions &Opts,
 
   // FIXME: It's more complicated than this and we don't really support
   // interworking.
-  // Windows on ARM does not "support" interworking
-  if (5 <= ArchVersion && ArchVersion <= 8 && !getTriple().isOSWindows())
+  // Windows and UEFI on ARM do not "support" interworking
+  if (5 <= ArchVersion && ArchVersion <= 8 && !getTriple().isOSWindowsOrUEFI())
     Builder.defineMacro("__THUMB_INTERWORK__");
 
   if (ABI == "aapcs" || ABI == "aapcs-linux" || ABI == "aapcs-vfp") {
     // Embedded targets on Darwin follow AAPCS, but not EABI.
-    // Windows on ARM follows AAPCS VFP, but does not conform to EABI.
-    if (!getTriple().isOSBinFormatMachO() && !getTriple().isOSWindows())
+    // Windows and UEFI on ARM follow AAPCS, but do not conform to EABI.
+    if (!getTriple().isOSBinFormatMachO() && !getTriple().isOSWindowsOrUEFI())
       Builder.defineMacro("__ARM_EABI__");
     Builder.defineMacro("__ARM_PCS", "1");
   }
@@ -1512,6 +1512,42 @@ void MinGWARMTargetInfo::getTargetDefines(const LangOptions &Opts,
                                           MacroBuilder &Builder) const {
   WindowsARMTargetInfo::getTargetDefines(Opts, Builder);
   Builder.defineMacro("_ARM_");
+}
+
+UEFIARMTargetInfo::UEFIARMTargetInfo(const llvm::Triple &Triple,
+                                     const TargetOptions &Opts)
+    : UEFITargetInfo<ARMleTargetInfo>(Triple, Opts) {
+  // The UEFI spec does not mandate a specific C++ ABI. Match the Windows ARM
+  // target (Microsoft C++ ABI, char* va_list, 2-byte unsigned short wchar_t),
+  // as x86_64-unknown-uefi and aarch64-unknown-uefi do.
+  TheCXXABI.set(TargetCXXABI::Microsoft);
+  TLSSupported = false;
+}
+
+TargetInfo::BuiltinVaListKind UEFIARMTargetInfo::getBuiltinVaListKind() const {
+  return TargetInfo::CharPtrBuiltinVaList;
+}
+
+TargetInfo::CallingConvCheckResult
+UEFIARMTargetInfo::checkCallingConvention(CallingConv CC) const {
+  switch (CC) {
+  case CC_X86StdCall:
+  case CC_X86ThisCall:
+  case CC_X86FastCall:
+  case CC_X86VectorCall:
+    return CCCR_Ignore;
+  case CC_C:
+  case CC_AAPCS:
+  case CC_AAPCS_VFP:
+  case CC_DeviceKernel:
+  case CC_PreserveMost:
+  case CC_PreserveAll:
+  case CC_Swift:
+  case CC_SwiftAsync:
+    return CCCR_OK;
+  default:
+    return CCCR_Warning;
+  }
 }
 
 CygwinARMTargetInfo::CygwinARMTargetInfo(const llvm::Triple &Triple,

@@ -170,8 +170,13 @@ createTargetCodeGenInfo(CodeGenModule &CGM) {
   case llvm::Triple::armeb:
   case llvm::Triple::thumb:
   case llvm::Triple::thumbeb: {
-    if (Triple.getOS() == llvm::Triple::Win32)
+    if (Triple.isOSWindows())
       return createWindowsARMTargetCodeGenInfo(CGM, ARMABIKind::AAPCS_VFP);
+    if (Triple.isUEFI()) {
+      ARMABIKind Kind = CodeGenOpts.FloatABI == "hard" ? ARMABIKind::AAPCS_VFP
+                                                       : ARMABIKind::AAPCS;
+      return createWindowsARMTargetCodeGenInfo(CGM, Kind);
+    }
 
     ARMABIKind Kind = ARMABIKind::AAPCS;
     StringRef ABIStr = Target.getABI();

@@ -1767,6 +1767,13 @@ documentation](CIR/index.md) for more information regarding ClangIR's status and
   `x86_64-unknown-uefi`, it follows the Microsoft ABI conventions (LLP64,
   Microsoft C++ ABI, `char *` based `va_list`) and links with `lld-link`.
 
+- Added support for the `armv7`/`thumbv7-unknown-uefi` target triples. They
+  require ARMv7-A or newer Thumb-2 (normalizing `arm*` to `thumbv7`), default
+  to soft-float AAPCS with hardware FP/SIMD disabled per UEFI 2.11 section 2.3.5
+  (with explicit `-mfloat-abi=hard`/`softfp` supported), follow the Windows ARM
+  (ARMNT) C++/object conventions (Microsoft C++ ABI, `char *` based `va_list`,
+  2-byte `wchar_t`, static PE/COFF), and link with `lld-link`.
+
 - `__ARM_SIZEOF_WCHAR_T` now matches the size of `wchar_t`. It was 4 on Arm and
   AArch64 Windows, where `wchar_t` is 2 bytes.
 

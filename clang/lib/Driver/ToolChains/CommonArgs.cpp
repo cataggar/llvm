@@ -2283,7 +2283,7 @@ tools::ParsePICArgs(const ToolChain &ToolChain, const ArgList &Args) {
     case llvm::Triple::armeb:
     case llvm::Triple::thumb:
     case llvm::Triple::thumbeb:
-      EmbeddedPISupported = true;
+      EmbeddedPISupported = !Triple.isUEFI();
       break;
     default:
       EmbeddedPISupported = false;

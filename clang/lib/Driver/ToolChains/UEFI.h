@@ -46,7 +46,9 @@ public:
   getDefaultUnwindTableLevel(const llvm::opt::ArgList &Args) const override {
     return UnwindTableLevel::Asynchronous;
   }
-  bool isPICDefault() const override { return true; }
+  bool isPICDefault() const override {
+    return !getTriple().isARM() && !getTriple().isThumb();
+  }
   bool isPIEDefault(const llvm::opt::ArgList &Args) const override {
     return false;
   }

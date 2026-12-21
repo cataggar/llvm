@@ -281,6 +281,17 @@ public:
                         MacroBuilder &Builder) const override;
 };
 
+// ARM UEFI target
+class LLVM_LIBRARY_VISIBILITY UEFIARMTargetInfo
+    : public UEFITargetInfo<ARMleTargetInfo> {
+public:
+  UEFIARMTargetInfo(const llvm::Triple &Triple, const TargetOptions &Opts);
+
+  BuiltinVaListKind getBuiltinVaListKind() const override;
+
+  CallingConvCheckResult checkCallingConvention(CallingConv CC) const override;
+};
+
 // ARM Cygwin target
 class LLVM_LIBRARY_VISIBILITY CygwinARMTargetInfo : public ARMleTargetInfo {
 public:
