@@ -1,4 +1,5 @@
 ; RUN: llc -mtriple thumbv7-windows -filetype asm -o - %s | FileCheck %s
+; RUN: llc -mtriple thumbv7-unknown-uefi -mattr=+vfp3 -verify-machineinstrs -filetype asm -o - %s | FileCheck %s
 
 declare arm_aapcs_vfpcc i32 @num_entries()
 

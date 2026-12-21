@@ -1,4 +1,5 @@
 ; RUN: llc -mtriple thumbv7--windows-itanium -filetype asm -o - %s | FileCheck %s
+; RUN: llc -mtriple thumbv7-unknown-uefi -mattr=+vfp3 -verify-machineinstrs -filetype asm -o - %s | FileCheck %s
 
 declare void @llvm.eh.sjlj.longjmp(ptr)
 

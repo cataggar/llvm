@@ -3686,11 +3686,11 @@ defvar SecurityCheckCookieIfWinMSVC =
                  isWindowsMSVCOrItaniumEnvironment>;
 
 // The Windows CRT security cookie and stack probes are part of libc. UEFI
-// follows the Windows ARM64 ABI and uses the same stack probe helper.
+// follows the Windows ARM/ARM64 ABI and uses the same stack probe helper.
 def isWindowsAArch64NotArm64EC : RuntimeLibcallAvailability<
   (all_of IsOSWindowsOrUEFI, IsAArch64, (not IsWindowsArm64EC))>;
 def isWindowsARM : RuntimeLibcallAvailability<
-  (all_of IsOSWindows, (any_of IsARM, IsThumb))>;
+  (all_of IsOSWindowsOrUEFI, (any_of IsARM, IsThumb))>;
 def WindowsCRTLibc : LibcallLibrary<"libc", (add SecurityCheckCookieIfWinMSVC)>;
 def WindowsCRTLibcAArch64 : LibcallLibrary<"libc",
   (add __chkstk), isWindowsAArch64NotArm64EC>;

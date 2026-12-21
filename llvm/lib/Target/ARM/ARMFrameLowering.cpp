@@ -712,6 +712,8 @@ static int sizeOfSPAdjustment(const MachineInstr &MI) {
 
 static bool WindowsRequiresStackProbe(const MachineFunction &MF,
                                       size_t StackSizeInBytes) {
+  if (!MF.getSubtarget<ARMSubtarget>().isThumb2())
+    return false;
   const MachineFrameInfo &MFI = MF.getFrameInfo();
   const Function &F = MF.getFunction();
   unsigned StackProbeSize = (MFI.getStackProtectorIndex() > 0) ? 4080 : 4096;
@@ -917,8 +919,8 @@ void ARMFrameLowering::emitPrologue(MachineFunction &MF,
   StackAdjustingInsts DefCFAOffsetCandidates;
   bool HasFP = hasFP(MF);
 
-  if (!AFI->hasStackFrame() &&
-      (!STI.isTargetWindows() || !WindowsRequiresStackProbe(MF, NumBytes))) {
+  if (!AFI->hasStackFrame() && (!STI.isTargetWindowsOrUEFI() ||
+                                !WindowsRequiresStackProbe(MF, NumBytes))) {
     if (NumBytes != 0) {
       emitSPUpdate(isARM, MBB, MBBI, dl, TII, -NumBytes,
                    MachineInstr::FrameSetup);
@@ -1108,7 +1110,7 @@ void ARMFrameLowering::emitPrologue(MachineFunction &MF,
   if (PushPopSplit == ARMSubtarget::SplitR11WindowsSEH && HasFP)
     NeedsWinCFIStackAlloc = false;
 
-  if (STI.isTargetWindows() && WindowsRequiresStackProbe(MF, NumBytes)) {
+  if (STI.isTargetWindowsOrUEFI() && WindowsRequiresStackProbe(MF, NumBytes)) {
     uint32_t NumWords = NumBytes >> 2;
 
     if (NumWords < 65536) {
@@ -2797,7 +2799,7 @@ void ARMFrameLowering::determineCalleeSaves(MachineFunction &MF,
   // This estimate should be a safe, conservative estimate. The actual
   // stack probe is enabled based on the size of the local objects;
   // this estimate also includes the varargs store size.
-  if (STI.isTargetWindows() &&
+  if (STI.isTargetWindowsOrUEFI() &&
       WindowsRequiresStackProbe(MF, MFI.estimateStackSize(MF))) {
     SavedRegs.set(ARM::R4);
     SavedRegs.set(ARM::LR);
@@ -3201,7 +3203,7 @@ void ARMFrameLowering::determineCalleeSaves(MachineFunction &MF,
           // Don't spill high register if the function is thumb.  In the case of
           // Windows on ARM, accept R11 (frame pointer)
           if (!AFI->isThumbFunction() ||
-              (STI.isTargetWindows() && Reg == ARM::R11) ||
+              (STI.isTargetWindowsOrUEFI() && Reg == ARM::R11) ||
               isARMLowRegister(Reg) ||
               (Reg == ARM::LR && !ExpensiveLRRestore)) {
             SavedRegs.set(Reg);

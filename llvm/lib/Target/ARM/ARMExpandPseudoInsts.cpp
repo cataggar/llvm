@@ -1072,14 +1072,16 @@ void ARMExpandPseudo::ExpandMOV32BitImm(MachineBasicBlock &MBB,
   bool DstIsDead = MI.getOperand(0).isDead();
   bool isCC = Opcode == ARM::MOVCCi32imm || Opcode == ARM::t2MOVCCi32imm;
   const MachineOperand &MO = MI.getOperand(isCC ? 2 : 1);
-  bool RequiresBundling = STI->isTargetWindows() && IsAnAddressOperand(MO);
+  bool RequiresBundling =
+      STI->isTargetWindowsOrUEFI() && IsAnAddressOperand(MO);
   MachineInstrBuilder LO16, HI16;
   LLVM_DEBUG(dbgs() << "Expanding: "; MI.dump());
 
   if (!STI->hasV6T2Ops() &&
       (Opcode == ARM::MOVi32imm || Opcode == ARM::MOVCCi32imm)) {
     // FIXME Windows CE supports older ARM CPUs
-    assert(!STI->isTargetWindows() && "Windows on ARM requires ARMv7+");
+    assert(!STI->isTargetWindowsOrUEFI() &&
+           "Windows and UEFI on ARM require ARMv7+");
 
     assert (MO.isImm() && "MOVi32imm w/ non-immediate source operand!");
     unsigned ImmVal = (unsigned)MO.getImm();

@@ -1,4 +1,5 @@
 ; RUN: llc -mtriple=thumbv7-windows -mcpu=cortex-a9 -o - %s | FileCheck %s
+; RUN: llc -mtriple=thumbv7-unknown-uefi -mcpu=cortex-a9 -verify-machineinstrs -o - %s | FileCheck %s
 
 declare void @callee(i32 %i)
 

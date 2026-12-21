@@ -1122,7 +1122,7 @@ ARMTargetLowering::ARMTargetLowering(const TargetMachine &TM_,
   setOperationAction(ISD::STACKSAVE,          MVT::Other, Expand);
   setOperationAction(ISD::STACKRESTORE,       MVT::Other, Expand);
 
-  if (TT.isOSWindows())
+  if (Subtarget->isTargetWindowsOrUEFI() && Subtarget->isThumb2())
     setOperationAction(ISD::DYNAMIC_STACKALLOC, MVT::i32, Custom);
   else
     setOperationAction(ISD::DYNAMIC_STACKALLOC, MVT::i32, Expand);
@@ -2471,7 +2471,7 @@ ARMTargetLowering::LowerCall(TargetLowering::CallLoweringInfo &CLI,
   auto PtrVt = getPointerTy(DAG.getDataLayout());
 
   if (Subtarget->genLongCalls()) {
-    bool isPIC = isPositionIndependent() && !TT.isOSWindows();
+    bool isPIC = isPositionIndependent() && !Subtarget->isTargetWindowsOrUEFI();
     if (isPIC && Subtarget->genExecuteOnly())
       reportFatalUsageError("long-calls with execute-only and "
                             "position-independent code is not supported");
@@ -2873,7 +2873,7 @@ bool ARMTargetLowering::IsEligibleForTailCallOptimization(
     const GlobalValue *GV = G->getGlobal();
     const Triple &TT = GV->getParent()->getTargetTriple();
     if (GV->hasExternalWeakLinkage() &&
-        (!TT.isOSWindows() || TT.isOSBinFormatELF() ||
+        (!TT.isOSWindowsOrUEFI() || TT.isOSBinFormatELF() ||
          TT.isOSBinFormatMachO())) {
       LLVM_DEBUG(dbgs() << "false (external weak linkage)\n");
       return false;
@@ -10593,7 +10593,7 @@ SDValue ARMTargetLowering::LowerOperation(SDValue Op, SelectionDAG &DAG) const {
   case ISD::SDIVREM:
   case ISD::UDIVREM:       return LowerDivRem(Op, DAG);
   case ISD::DYNAMIC_STACKALLOC:
-    if (getTargetMachine().getTargetTriple().isOSWindows())
+    if (Subtarget->isTargetWindowsOrUEFI() && Subtarget->isThumb2())
       return LowerDYNAMIC_STACKALLOC(Op, DAG);
     llvm_unreachable("Don't know how to custom lower this!");
   case ISD::STRICT_FP_ROUND:
@@ -11641,8 +11641,8 @@ ARMTargetLowering::EmitLowered__chkstk(MachineInstr &MI,
   const TargetInstrInfo &TII = *Subtarget->getInstrInfo();
   DebugLoc DL = MI.getDebugLoc();
 
-  assert(TM.getTargetTriple().isOSWindows() &&
-         "__chkstk is only supported on Windows");
+  assert(Subtarget->isTargetWindowsOrUEFI() &&
+         "__chkstk is only supported on Windows and UEFI");
   assert(Subtarget->isThumb2() && "Windows on ARM requires Thumb-2 mode");
 
   // __chkstk takes the number of words to allocate on the stack in R4, and
@@ -21474,8 +21474,7 @@ SDValue ARMTargetLowering::LowerREM(SDNode *N, SelectionDAG &DAG) const {
 
 SDValue
 ARMTargetLowering::LowerDYNAMIC_STACKALLOC(SDValue Op, SelectionDAG &DAG) const {
-  assert(getTM().getTargetTriple().isOSWindows() &&
-         "unsupported target platform");
+  assert(Subtarget->isTargetWindowsOrUEFI() && "unsupported target platform");
   SDLoc DL(Op);
 
   // Get the inputs.

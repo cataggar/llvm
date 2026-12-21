@@ -650,9 +650,11 @@ unsigned ARMBaseInstrInfo::getInstSizeInBytes(const MachineInstr &MI) const {
     return Size;
   }
   case ARM::Int_eh_sjlj_longjmp:
-    return Subtarget.isTargetDarwin() || Subtarget.isTargetWindows() ? 16 : 20;
+    return Subtarget.isTargetDarwin() || Subtarget.isTargetWindowsOrUEFI() ? 16
+                                                                           : 20;
   case ARM::tInt_eh_sjlj_longjmp:
-    return Subtarget.isTargetDarwin() || Subtarget.isTargetWindows() ? 10 : 12;
+    return Subtarget.isTargetDarwin() || Subtarget.isTargetWindowsOrUEFI() ? 10
+                                                                           : 12;
   }
 }
 

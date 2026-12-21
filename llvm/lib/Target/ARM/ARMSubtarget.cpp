@@ -259,8 +259,8 @@ void ARMSubtarget::initLibcallLoweringInfo(LibcallLoweringInfo &Info) const {
 }
 
 bool ARMSubtarget::isXRaySupported() const {
-  // We don't currently support Thumb, but Windows requires Thumb.
-  return hasV6Ops() && hasARMOps() && !isTargetWindows();
+  // We don't currently support Thumb, but Windows and UEFI require Thumb.
+  return hasV6Ops() && hasARMOps() && !isTargetWindowsOrUEFI();
 }
 
 void ARMSubtarget::initSubtargetFeatures(StringRef CPU, StringRef FS) {
