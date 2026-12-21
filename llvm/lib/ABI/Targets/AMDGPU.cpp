@@ -148,10 +148,18 @@ ArgInfo AMDGPUTargetInfo::classifyKernelArgumentType(const Type *Ty) const {
     }
   }
 
+  // Match classic CodeGen: pass wide _BitInt kernel arguments via byref when
+  // their ABI alignment differs from the 16-byte DataLayout default for i65+.
+  bool BitIntLayoutMismatch = false;
+  if (const auto *IT = dyn_cast<IntegerType>(Ty);
+      IT && IT->isBitInt() && IT->getSizeInBits().getFixedValue() > 64) {
+    BitIntLayoutMismatch = IT->getAlignment() != Align(16);
+  }
+
   // FIXME: This doesn't apply the optimization of coercing pointers in structs
   // to global address space when using byref. This would require implementing a
   // new kind of coercion of the in-memory type when for indirect arguments.
-  if (isAggregateTypeForABI(Ty))
+  if (isAggregateTypeForABI(Ty) || BitIntLayoutMismatch)
     return ArgInfo::getIndirectAliased(Ty->getAlignment(),
                                        /*AddrSpace=*/Opts.ConstantAddrSpace);
 

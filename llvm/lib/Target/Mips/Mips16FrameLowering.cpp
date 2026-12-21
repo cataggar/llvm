@@ -33,7 +33,8 @@
 using namespace llvm;
 
 Mips16FrameLowering::Mips16FrameLowering(const MipsSubtarget &STI)
-    : MipsFrameLowering(STI, STI.getStackAlignment()) {}
+    : MipsFrameLowering(STI, STI.getStackAlignment(),
+                        /*StackRealignable=*/false) {}
 
 void Mips16FrameLowering::emitPrologue(MachineFunction &MF,
                                        MachineBasicBlock &MBB) const {

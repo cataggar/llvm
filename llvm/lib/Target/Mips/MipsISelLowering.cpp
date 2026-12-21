@@ -3494,7 +3494,13 @@ static bool CC_MipsO32(unsigned ValNo, MVT ValVT, MVT LocVT,
   bool AllocateFloatsInIntReg = State.isVarArg() || ValNo > 1 ||
                                 State.getFirstUnallocated(F32Regs) != ValNo;
   Align OrigAlign = ArgFlags.getNonZeroOrigAlign();
-  bool isI64 = (ValVT == MVT::i32 && OrigAlign == Align(8));
+  // O32 aligns 8-byte and wider integer arguments (such as i64 and i128) to
+  // even register pairs (A0 or A2). Restrict > 8-byte handling to integer
+  // types so fp128 argument placement is unchanged.
+  bool Needs8ByteAlign =
+      ValVT == MVT::i32 && (OrigAlign == Align(8) ||
+                            (OrigAlign > Align(8) && OrigTy &&
+                             (OrigTy->isIntegerTy() || OrigTy->isByteTy())));
   bool isVectorFloat = OrigTy->isVectorTy() && OrigTy->isFPOrFPVectorTy();
 
   // The MIPS vector ABI for floats passes them in a pair of registers
@@ -3517,9 +3523,9 @@ static bool CC_MipsO32(unsigned ValNo, MVT ValVT, MVT LocVT,
   } else if (ValVT == MVT::i32 ||
              (ValVT == MVT::f32 && AllocateFloatsInIntReg)) {
     Reg = State.AllocateReg(IntRegs);
-    // If this is the first part of an i64 arg,
+    // If this is the first part of an 8-byte-or-wider arg (e.g. i64/i128),
     // the allocated register must be either A0 or A2.
-    if (isI64 && (Reg == IntRegs[1] || Reg == IntRegs[3]))
+    if (Needs8ByteAlign && (Reg == IntRegs[1] || Reg == IntRegs[3]))
       Reg = State.AllocateReg(IntRegs);
     // An f32 is only passed as an i32 when it is in an integer register. On
     // the stack it keeps its own type, as f64 does.
@@ -3561,7 +3567,14 @@ static bool CC_MipsO32(unsigned ValNo, MVT ValVT, MVT LocVT,
     llvm_unreachable("Cannot handle this ValVT.");
 
   if (!Reg) {
-    unsigned Offset = State.AllocateStack(ValVT.getStoreSize(), OrigAlign);
+    // O32 only guarantees 8-byte stack alignment (S64), so cap split scalar
+    // integer argument stack alignment to 8 bytes while leaving fp128/vectors
+    // unchanged.
+    Align StackAlign = (ValVT == MVT::i32 && OrigTy &&
+                        (OrigTy->isIntegerTy() || OrigTy->isByteTy()))
+                           ? std::min(OrigAlign, Align(8))
+                           : OrigAlign;
+    unsigned Offset = State.AllocateStack(ValVT.getStoreSize(), StackAlign);
     State.addLoc(CCValAssign::getMem(ValNo, ValVT, Offset, LocVT, LocInfo));
   } else
     State.addLoc(CCValAssign::getReg(ValNo, ValVT, Reg, LocVT, LocInfo));

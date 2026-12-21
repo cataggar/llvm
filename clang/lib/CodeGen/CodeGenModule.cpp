@@ -553,7 +553,7 @@ static void checkDataLayoutConsistency(const TargetInfo &Target,
   if (Triple.getArch() != llvm::Triple::m68k)
     Check("long long", llvm::Type::getIntNTy(Context, Target.LongLongWidth),
           Target.LongLongAlign);
-  if (Target.hasInt128Type() && !Target.getTargetOpts().ForceEnableInt128)
+  if (Target.hasInt128Type())
     Check("__int128", llvm::Type::getIntNTy(Context, 128), Target.Int128Align);
 
   if (Target.hasFloat16Type())

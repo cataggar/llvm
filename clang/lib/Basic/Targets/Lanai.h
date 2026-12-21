@@ -35,6 +35,7 @@ class LLVM_LIBRARY_VISIBILITY LanaiTargetInfo : public TargetInfo {
 public:
   LanaiTargetInfo(const llvm::Triple &Triple, const TargetOptions &)
       : TargetInfo(Triple) {
+    Int128Align = 64;
     resetDataLayout();
 
     // Setting RegParmMax equal to what mregparm was set to in the old

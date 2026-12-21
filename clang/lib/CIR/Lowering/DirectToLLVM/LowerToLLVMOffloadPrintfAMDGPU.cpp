@@ -676,7 +676,10 @@ void AMDGPUPrintfLowering::callBufferedPrintfArgPush(
       // The runtime reads each non-string argument from a slot of at least 8
       // bytes, also when the stored value is smaller.
       mlir::Value toStore = processNonStringArg(args[i]);
-      mlir::LLVM::StoreOp::create(rewriter, op.getLoc(), toStore, ptrToStore);
+      unsigned storeAlign = std::min<uint64_t>(
+          dataLayout.getTypeABIAlignment(toStore.getType()), 4);
+      mlir::LLVM::StoreOp::create(rewriter, op.getLoc(), toStore, ptrToStore,
+                                  storeAlign);
       uint64_t allocSize =
           dataLayout.getTypeAllocSize(toStore.getType()).getFixedValue();
       ptrToStore = gepInBounds(ptrToStore, llvm::alignTo(allocSize, 8));
@@ -711,7 +714,8 @@ void AMDGPUPrintfLowering::callBufferedPrintfArgPush(
     strIt++;
 
     for (mlir::Value toStore : whatToStore) {
-      mlir::LLVM::StoreOp::create(rewriter, op.getLoc(), toStore, ptrToStore);
+      mlir::LLVM::StoreOp::create(rewriter, op.getLoc(), toStore, ptrToStore,
+                                  /*alignment=*/4);
       ptrToStore = gepInBounds(
           ptrToStore,
           dataLayout.getTypeAllocSize(toStore.getType()).getFixedValue());
@@ -765,7 +769,8 @@ mlir::Value AMDGPUPrintfLowering::emitAMDGPUPrintfCall(mlir::ValueRange args,
       controlDWord = mlir::LLVM::OrOp::create(rewriter, op.getLoc(),
                                               controlDWord, constantTwo);
 
-    mlir::LLVM::StoreOp::create(rewriter, op.getLoc(), controlDWord, ptr);
+    mlir::LLVM::StoreOp::create(rewriter, op.getLoc(), controlDWord, ptr,
+                                /*alignment=*/4);
 
     ptr = gepInBounds(ptr, 4);
 
@@ -777,7 +782,8 @@ mlir::Value AMDGPUPrintfLowering::emitAMDGPUPrintfCall(mlir::ValueRange args,
 
       mlir::LLVM::StoreOp::create(
           rewriter, op.getLoc(),
-          getI64(llvm::getAMDGPUPrintfFormatHash(fmtStr)), ptr);
+          getI64(llvm::getAMDGPUPrintfFormatHash(fmtStr)), ptr,
+          /*alignment=*/4);
       ptr = gepInBounds(ptr, 8);
     } else {
       // Include a dummy metadata instance in case of only non constant

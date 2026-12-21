@@ -967,4 +967,21 @@ TEST(DataLayoutTest, NullPointerValue) {
   }
 }
 
+TEST(DataLayoutTest, DefaultInt128Align) {
+  LLVMContext Context;
+  Type *I65 = Type::getIntNTy(Context, 65);
+  Type *I128 = Type::getInt128Ty(Context);
+  Type *I192 = Type::getIntNTy(Context, 192);
+
+  const DataLayout DefaultDL("");
+  EXPECT_EQ(Align(16), DefaultDL.getABITypeAlign(I65));
+  EXPECT_EQ(Align(16), DefaultDL.getABITypeAlign(I128));
+  EXPECT_EQ(Align(16), DefaultDL.getPrefTypeAlign(I128));
+  EXPECT_EQ(TypeSize::getFixed(32), DefaultDL.getTypeAllocSize(I192));
+
+  const DataLayout Explicit64DL("i128:64");
+  EXPECT_EQ(Align(8), Explicit64DL.getABITypeAlign(I128));
+  EXPECT_EQ(TypeSize::getFixed(24), Explicit64DL.getTypeAllocSize(I192));
+}
+
 } // anonymous namespace

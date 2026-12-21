@@ -114,8 +114,11 @@ static uint64_t
 getIntegerTypeABIAlignment(IntegerType intType,
                            ArrayRef<DataLayoutEntryInterface> params) {
   constexpr uint64_t kDefaultSmallIntAlignment = 4u;
+  constexpr uint64_t kDefaultInt128Alignment = 16u;
   constexpr unsigned kSmallIntSize = 64;
   if (params.empty()) {
+    if (intType.getWidth() > kSmallIntSize)
+      return kDefaultInt128Alignment;
     return intType.getWidth() < kSmallIntSize
                ? llvm::PowerOf2Ceil(
                      llvm::divideCeil(intType.getWidth(), kDefaultBitsInByte))

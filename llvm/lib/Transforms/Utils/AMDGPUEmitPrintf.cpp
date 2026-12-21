@@ -391,7 +391,7 @@ static void
 callBufferedPrintfArgPush(IRBuilder<> &Builder, ArrayRef<Value *> Args,
                           Value *PtrToStore, SparseBitVector<8> &SpecIsCString,
                           SmallVectorImpl<StringData> &StringContents,
-                          bool IsConstFmtStr) {
+                          bool IsConstFmtStr, uint64_t Offset) {
   Module *M = Builder.getModule();
   const DataLayout &DL = M->getDataLayout();
   auto StrIt = StringContents.begin();
@@ -427,14 +427,22 @@ callBufferedPrintfArgPush(IRBuilder<> &Builder, ArrayRef<Value *> Args,
     }
 
     for (Value *toStore : WhatToStore) {
-      StoreInst *StBuff = Builder.CreateStore(toStore, PtrToStore);
+      // Buffered printf frames begin with a 4-byte control dword (so packet
+      // sizes and field offsets are only guaranteed 4-byte aligned, e.g.
+      // offsets 4, 12, 28, 36). Derive an accurate store alignment from the
+      // 4-byte buffer alignment and current field offset rather than letting
+      // CreateStore claim 8- or 16-byte alignment from the type ABI alignment.
+      Align StoreAlign = std::min(DL.getABITypeAlign(toStore->getType()),
+                                  commonAlignment(Align(4), Offset));
+      StoreInst *StBuff =
+          Builder.CreateAlignedStore(toStore, PtrToStore, StoreAlign);
       LLVM_DEBUG(dbgs() << "inserting store to printf buffer:" << *StBuff
                         << '\n');
       (void)StBuff;
+      uint64_t Step = DL.getTypeAllocSize(toStore->getType());
       PtrToStore = Builder.CreateConstInBoundsGEP1_32(
-          Builder.getInt8Ty(), PtrToStore,
-          M->getDataLayout().getTypeAllocSize(toStore->getType()),
-          "PrintBuffNextPtr");
+          Builder.getInt8Ty(), PtrToStore, Step, "PrintBuffNextPtr");
+      Offset += Step;
       LLVM_DEBUG(dbgs() << "inserting gep to the printf buffer:" << *PtrToStore
                         << '\n');
     }
@@ -490,9 +498,10 @@ Value *llvm::emitAMDGPUPrintfCall(IRBuilder<> &Builder, ArrayRef<Value *> Args,
     if (IsConstFmtStr)
       ControlDWord = Builder.CreateOr(ControlDWord, ConstantTwo);
 
-    Builder.CreateStore(ControlDWord, Ptr);
+    Builder.CreateAlignedStore(ControlDWord, Ptr, Align(4));
 
     Ptr = Builder.CreateConstInBoundsGEP1_32(Int8Ty, Ptr, 4);
+    uint64_t Offset = 4;
 
     // Create MD5 hash for constant format string, push low 64 bits of the
     // same onto buffer and metadata.
@@ -503,9 +512,11 @@ Value *llvm::emitAMDGPUPrintfCall(IRBuilder<> &Builder, ArrayRef<Value *> Args,
       MDNode *myMD = MDNode::get(Ctx, fmtStrArray);
       metaD->addOperand(myMD);
 
-      Builder.CreateStore(Builder.getInt64(getAMDGPUPrintfFormatHash(FmtStr)),
-                          Ptr);
+      Builder.CreateAlignedStore(
+          Builder.getInt64(getAMDGPUPrintfFormatHash(FmtStr)), Ptr,
+          commonAlignment(Align(4), Offset));
       Ptr = Builder.CreateConstInBoundsGEP1_32(Int8Ty, Ptr, 8);
+      Offset += 8;
     } else {
       // Include a dummy metadata instance in case of only non constant
       // format string usage, This might be an absurd usecase but needs to
@@ -520,7 +531,7 @@ Value *llvm::emitAMDGPUPrintfCall(IRBuilder<> &Builder, ArrayRef<Value *> Args,
 
     // Push The printf arguments onto buffer
     callBufferedPrintfArgPush(Builder, Args, Ptr, SpecIsCString, StringContents,
-                              IsConstFmtStr);
+                              IsConstFmtStr, Offset);
 
     // End block, returns -1 on failure
     UncondBrInst::Create(End, ArgPush);

@@ -48,10 +48,10 @@ extern "C" __device__ int printf(const char *, ...);
 // BUFFERED: br i1 [[OK]],
 // BUFFERED: store i32 82, ptr addrspace(1) [[BUF]], align 4
 // BUFFERED: [[P0:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[BUF]], {{i32|i64}} 4
-// BUFFERED: store i64 -3402830678189845200, ptr addrspace(1) [[P0]], align 8
+// BUFFERED: store i64 -3402830678189845200, ptr addrspace(1) [[P0]], align 4
 // BUFFERED: [[P1:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P0]], {{i32|i64}} 8
 // BUFFERED: [[A:%.*]] = zext i32 {{%.*}} to i64
-// BUFFERED: store i64 [[A]], ptr addrspace(1) [[P1]], align 8
+// BUFFERED: store i64 [[A]], ptr addrspace(1) [[P1]], align 4
 __device__ void p(int v) { printf("%d\n", v); }
 
 // The result of printf must be forwarded to its users. The expansion's block
@@ -130,7 +130,7 @@ __device__ void eh(int v) { D d; printf("%d\n", v); }
 // BUFFERED: [[CTRL:%.*]] = or i32 [[SHL]], 2
 // BUFFERED: store i32 [[CTRL]], ptr addrspace(1) [[BUF]], align 4
 // BUFFERED: [[P0:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[BUF]], {{i32|i64}} 4
-// BUFFERED: store i64 5333508983605851890, ptr addrspace(1) [[P0]], align 8
+// BUFFERED: store i64 5333508983605851890, ptr addrspace(1) [[P0]], align 4
 // BUFFERED: [[P1:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P0]], {{i32|i64}} 8
 // "cons" and "t\0" as little-endian i32 chunks.
 // BUFFERED: store i32 1936617315, ptr addrspace(1) [[P1]], align 4
@@ -164,7 +164,7 @@ __device__ void s(const char *str) { printf("%s|%s\n", "const", str); }
 // BUFFERED-NEXT: call{{.*}} void @llvm.memcpy.p1.{{p0|p4}}.i64(ptr addrspace(1){{.*}} [[P0]], ptr{{.*}}, i64 [[LEN]], i1 false)
 // BUFFERED-NEXT: [[P1:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P0]], i64 [[ALIGNED]]
 // BUFFERED-NEXT: [[A:%.*]] = zext i32 {{%.*}} to i64
-// BUFFERED-NEXT: store i64 [[A]], ptr addrspace(1) [[P1]], align 8
+// BUFFERED-NEXT: store i64 [[A]], ptr addrspace(1) [[P1]], align 4
 __device__ void nf(const char *fmt, int v) { printf(fmt, v); }
 
 // No arguments: the format string is the last thing appended.
@@ -179,7 +179,7 @@ __device__ void nf(const char *fmt, int v) { printf(fmt, v); }
 // BUFFERED: [[BUF:%.*]] = call{{.*}} ptr addrspace(1) @__printf_alloc(i32 12)
 // BUFFERED: store i32 50, ptr addrspace(1) [[BUF]], align 4
 // BUFFERED: [[P0:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[BUF]], {{i32|i64}} 4
-// BUFFERED: store i64 3806265321777173681, ptr addrspace(1) [[P0]], align 8
+// BUFFERED: store i64 3806265321777173681, ptr addrspace(1) [[P0]], align 4
 __device__ void z() { printf("hello\n"); }
 
 // Every promoted scalar kind. Each argument is appended separately and widened
@@ -236,7 +236,7 @@ __device__ void many(int a, long b, double c, void *d, float e, char f,
 // BUFFERED: [[BUF:%.*]] = call{{.*}} ptr addrspace(1) @__printf_alloc(i32 20)
 // BUFFERED: store i32 82, ptr addrspace(1) [[BUF]], align 4
 // BUFFERED: [[P0:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[BUF]], {{i32|i64}} 4
-// BUFFERED: store i64 748964781523690102, ptr addrspace(1) [[P0]], align 8
+// BUFFERED: store i64 748964781523690102, ptr addrspace(1) [[P0]], align 4
 // BUFFERED: [[P1:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P0]], {{i32|i64}} 8
 // "me\0" as a little-endian i32 chunk, then padding.
 // BUFFERED: store i32 25965, ptr addrspace(1) [[P1]], align 4
@@ -266,7 +266,7 @@ __device__ void off() { printf(&"xx%s|\n"[2], "skip-me" + 5); }
 // BUFFERED-CIR: [[BUF:%.*]] = call{{.*}} ptr addrspace(1) @__printf_alloc(i32 20)
 // BUFFERED-CIR: store i32 82, ptr addrspace(1) [[BUF]], align 4
 // BUFFERED-CIR: [[P0:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[BUF]], i64 4
-// BUFFERED-CIR: store i64 -88937716022153584, ptr addrspace(1) [[P0]], align 8
+// BUFFERED-CIR: store i64 -88937716022153584, ptr addrspace(1) [[P0]], align 4
 // BUFFERED-CIR: [[P1:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P0]], i64 8
 // BUFFERED-CIR: store i32 120, ptr addrspace(1) [[P1]], align 4
 // BUFFERED-CIR: [[P2:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P1]], i64 4
@@ -282,7 +282,7 @@ __device__ void off() { printf(&"xx%s|\n"[2], "skip-me" + 5); }
 // BUFFERED-OGCG-NEXT: [[P0:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[BUF]], i64 4
 // BUFFERED-OGCG-NEXT: call{{.*}} void @llvm.memcpy.p1.{{p0|p4}}.i64(ptr addrspace(1){{.*}} [[P0]], ptr{{.*}}@_ZL9brace_fmt{{.*}}, i64 [[LEN]], i1 false)
 // BUFFERED-OGCG-NEXT: [[P1:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P0]], i64 [[ALIGNED]]
-// BUFFERED-OGCG-NEXT: store ptr{{.*}}@.str.7{{.*}}, ptr addrspace(1) [[P1]], align 8
+// BUFFERED-OGCG-NEXT: store ptr{{.*}}@.str.7{{.*}}, ptr addrspace(1) [[P1]], align 4
 const char brace_fmt[] = {'%', 's', '\n', 0};
 __device__ void bf() { printf(brace_fmt, "x"); }
 

@@ -381,7 +381,7 @@ static std::string computeX86DataLayout(const Triple &TT) {
   if (Is64Bit || TT.isOSWindows())
     Ret += "-i64:64-i128:128";
   else if (TT.isOSIAMCU())
-    Ret += "-i64:32-f64:32";
+    Ret += "-i64:32-i128:32-f64:32";
   else
     Ret += "-i128:128-f64:32:64";
 
@@ -461,6 +461,7 @@ static std::string computeLanaiDataLayout() {
          "-m:e"     // ELF name manging
          "-p:32:32" // 32-bit pointers, 32 bit aligned
          "-i64:64"  // 64 bit integers, 64 bit aligned
+         "-i128:64" // 128 bit integers, 64 bit aligned (8-byte stack)
          "-a:0:32"  // 32 bit alignment of objects of aggregate type
          "-n32"     // 32 bit native integer width
          "-S64";    // 64 bit natural stack alignment
@@ -503,9 +504,9 @@ std::string Triple::computeDataLayout(StringRef ABIName) const {
     return computeAArch64DataLayout(*this);
   case Triple::arc:
     return "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i32:32:32-"
-           "f32:32:32-i64:32-f64:32-a:0:32-n32";
+           "f32:32:32-i64:32-i128:32-f64:32-a:0:32-n32";
   case Triple::avr:
-    return "e-P1-p:16:8-i8:8-i16:8-i32:8-i64:8-f32:8-f64:8-n8:16-a:8";
+    return "e-P1-p:16:8-i8:8-i16:8-i32:8-i64:8-i128:8-f32:8-f64:8-n8:16-a:8";
   case Triple::bpfel:
   case Triple::bpfeb:
     return computeBPFDataLayout(*this);
@@ -530,7 +531,7 @@ std::string Triple::computeDataLayout(StringRef ABIName) const {
   case Triple::nanomips:
     return computeMipsDataLayout(*this, ABIName);
   case Triple::msp430:
-    return "e-m:e-p:16:16-i32:16-i64:16-f32:16-f64:16-a:8-n8:16-S16";
+    return "e-m:e-p:16:16-i32:16-i64:16-i128:16-f32:16-f64:16-a:8-n8:16-S16";
   case Triple::ppc:
   case Triple::ppcle:
   case Triple::ppc64:
@@ -570,7 +571,8 @@ std::string Triple::computeDataLayout(StringRef ABIName) const {
   case Triple::x86_64:
     return computeX86DataLayout(*this);
   case Triple::xcore:
-    return "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i64:32-f64:32-a:0:32-n32";
+    return "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i64:32-i128:32-f64:32-a:0:"
+           "32-n32";
   case Triple::xtensa:
     return "e-m:e-p:32:32-i8:8:32-i16:16:32-i64:64-n32";
   case Triple::nvptx:

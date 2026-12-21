@@ -561,7 +561,7 @@ define b64 @load_ptr_load_byte(ptr %p, ptr %q) {
 
 define ptr @store_byte_load_ptr_size_mismatch(ptr %p, b128 %v) {
 ; CHECK-LABEL: @store_byte_load_ptr_size_mismatch(
-; CHECK-NEXT:    store b128 [[V:%.*]], ptr [[P:%.*]], align 4
+; CHECK-NEXT:    store b128 [[V:%.*]], ptr [[P:%.*]], align 16
 ; CHECK-NEXT:    [[L:%.*]] = load ptr, ptr [[P]], align 8
 ; CHECK-NEXT:    ret ptr [[L]]
 ;

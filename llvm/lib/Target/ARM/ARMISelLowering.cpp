@@ -2742,7 +2742,10 @@ ARMTargetLowering::LowerCall(TargetLowering::CallLoweringInfo &CLI,
 void ARMTargetLowering::HandleByVal(CCState *State, unsigned &Size,
                                     Align Alignment) const {
   // Byval (as with any stack) slots are always at least 4 byte aligned.
+  // AAPCS32 caps parameter alignment for register-skipping at 8 bytes.
   Alignment = std::max(Alignment, Align(4));
+  if (Subtarget->isAAPCS_ABI())
+    Alignment = std::min(Alignment, Align(8));
 
   MCRegister Reg = State->AllocateReg(GPRArgRegs);
   if (!Reg)

@@ -182,13 +182,18 @@ Makes programs 10x faster by doing Special New Thing.
 * The verifier now rejects a `"wchar_size"` module flag whose value is not
   positive.
 
-* The default ABI and preferred alignment of `i128` in the data layout is now
-  128 bits, matching the `__int128` ABI implemented by Clang. Previously, data
-  layout strings without an explicit `i128` entry fell back to the alignment of
-  the next smaller specified integer type, typically `i64`. Targets whose ABI
-  aligns `i128` to fewer than 128 bits (currently only SystemZ) now spell this
-  out explicitly in their data layout string, and data layouts of existing
-  SystemZ IR are upgraded accordingly.
+* The default ABI and preferred alignment of `i128` (and, by extension, all
+  integer types wider than 64 bits such as `i65` and `i192`) in the data layout
+  is now 128 bits, matching Clang's default `__int128` alignment. Previously,
+  integer types without an explicit entry fell back to the next larger
+  specified integer alignment, or to the largest specified entry (typically
+  `i64`) if none was larger. Targets retaining narrower `i128` alignment now
+  spell it out explicitly in their data layout strings and auto-upgrade legacy
+  bitcode data layouts: SystemZ (`i128:64`), Lanai (`i128:64`), XCore
+  (`i128:32`), Intel MCU / IAMCU (`i128:32`), ARC (`i128:32`), MSP430
+  (`i128:16`), and AVR (`i128:8`). ARM AAPCS, MIPS O32, and Xtensa calling
+  conventions preserve 8-byte argument register-pair and stack alignment for
+  integer `i128` arguments.
 
 ### Changes to LLVM infrastructure
 

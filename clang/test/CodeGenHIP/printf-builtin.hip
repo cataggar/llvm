@@ -42,7 +42,7 @@ extern "C" __device__ int printf(const char *format, ...);
 // BUFFERED:       [[ARGPUSH_BLOCK]]:
 // BUFFERED-NEXT:    store i32 50, ptr addrspace(1) [[PRINTF_ALLOC_FN]], align 4
 // BUFFERED-NEXT:    [[TMP2:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[PRINTF_ALLOC_FN]], i64 4
-// BUFFERED-NEXT:    store i64 -8840842864239206427, ptr addrspace(1) [[TMP2]], align 8
+// BUFFERED-NEXT:    store i64 -8840842864239206427, ptr addrspace(1) [[TMP2]], align 4
 // BUFFERED-NEXT:    [[TMP3:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[TMP2]], i64 8
 // BUFFERED-NEXT:    br label %[[END_BLOCK]]
 //
@@ -59,7 +59,7 @@ extern "C" __device__ int printf(const char *format, ...);
 // BUFFERED-AMDGCNSPIRV:       [[ARGPUSH_BLOCK]]:
 // BUFFERED-AMDGCNSPIRV-NEXT:    store i32 50, ptr addrspace(1) [[PRINTF_ALLOC_FN]], align 4
 // BUFFERED-AMDGCNSPIRV-NEXT:    [[TMP2:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[PRINTF_ALLOC_FN]], i64 4
-// BUFFERED-AMDGCNSPIRV-NEXT:    store i64 -8840842864239206427, ptr addrspace(1) [[TMP2]], align 8
+// BUFFERED-AMDGCNSPIRV-NEXT:    store i64 -8840842864239206427, ptr addrspace(1) [[TMP2]], align 4
 // BUFFERED-AMDGCNSPIRV-NEXT:    [[TMP3:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[TMP2]], i64 8
 // BUFFERED-AMDGCNSPIRV-NEXT:    br label %[[END_BLOCK]]
 //

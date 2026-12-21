@@ -7,6 +7,8 @@
 //===----------------------------------------------------------------------===//
 
 #include "llvm/IR/AutoUpgrade.h"
+#include "llvm/IR/DataLayout.h"
+#include "llvm/TargetParser/Triple.h"
 #include "gtest/gtest.h"
 
 using namespace llvm;
@@ -72,14 +74,104 @@ TEST(DataLayoutUpgradeTest, ValidDataLayoutUpgrade) {
   EXPECT_EQ(UpgradeDataLayoutString(
                 "E-m:e-i1:8:16-i8:8:16-i64:64-f128:64-v128:64-a:8:16-n32:64",
                 "systemz"),
-            "E-S64-m:e-i1:8:16-i8:8:16-i64:64-f128:64-v128:64-a:8:16-n32:64-"
-            "i128:64");
+            "E-S64-m:e-i1:8:16-i8:8:16-i64:64-i128:64-f128:64-v128:64-a:8:16-"
+            "n32:64");
   // but doesn't add -i128:64 if it is already present.
   EXPECT_EQ(UpgradeDataLayoutString("E-m:e-i1:8:16-i8:8:16-i64:64-i128:64-"
                                     "f128:64-v128:64-a:8:16-n32:64-S64",
                                     "systemz"),
             "E-m:e-i1:8:16-i8:8:16-i64:64-i128:64-f128:64-v128:64-a:8:16-n32:"
             "64-S64");
+  // Verify upgraded SystemZ data layouts are structurally equal to the target
+  // data layout computed by Triple::computeDataLayout().
+  EXPECT_EQ(
+      DataLayout(UpgradeDataLayoutString(
+          "E-S64-m:e-i1:8:16-i8:8:16-i64:64-f128:64-v128:64-a:8:16-n32:64",
+          "s390x-unknown-linux-gnu")),
+      DataLayout(Triple("s390x-unknown-linux-gnu").computeDataLayout()));
+  EXPECT_EQ(
+      DataLayout(UpgradeDataLayoutString(
+          "E-S64-m:l-p1:32:32-i1:8:16-i8:8:16-i64:64-f128:64-v128:64-a:8:16-"
+          "n32:64",
+          "s390x-ibm-zos")),
+      DataLayout(Triple("s390x-ibm-zos").computeDataLayout()));
+
+  // Check that XCore, MSP430, and Intel MCU (IAMCU) add explicit narrower i128
+  // alignments matching their ABIs and compare equal to computeDataLayout().
+  EXPECT_EQ(
+      UpgradeDataLayoutString(
+          "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i64:32-f64:32-a:0:32-n32",
+          "xcore-unknown-unknown"),
+      "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i64:32-i128:32-f64:32-a:0:32-"
+      "n32");
+  EXPECT_EQ(
+      DataLayout(UpgradeDataLayoutString(
+          "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i64:32-f64:32-a:0:32-n32",
+          "xcore-unknown-unknown")),
+      DataLayout(Triple("xcore-unknown-unknown").computeDataLayout()));
+  EXPECT_EQ(UpgradeDataLayoutString(
+                "e-m:e-p:16:16-i32:16-i64:16-f32:16-f64:16-a:8-n8:16-S16",
+                "msp430-unknown-elf"),
+            "e-m:e-p:16:16-i32:16-i64:16-i128:16-f32:16-f64:16-a:8-n8:16-S16");
+  EXPECT_EQ(DataLayout(UpgradeDataLayoutString(
+                "e-m:e-p:16:16-i32:16-i64:16-f32:16-f64:16-a:8-n8:16-S16",
+                "msp430-unknown-elf")),
+            DataLayout(Triple("msp430-unknown-elf").computeDataLayout()));
+  EXPECT_EQ(
+      UpgradeDataLayoutString(
+          "e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i64:32-f64:32-"
+          "f128:32-n8:16:32-a:0:32-S32",
+          "i386-pc-elfiamcu"),
+      "e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i64:32-i128:32-f64:32-"
+      "f128:32-n8:16:32-a:0:32-S32");
+  EXPECT_EQ(DataLayout(UpgradeDataLayoutString(
+                "e-m:e-p:32:32-p270:32:32-p271:32:32-p272:64:64-i64:32-f64:32-"
+                "f128:32-n8:16:32-a:0:32-S32",
+                "i386-pc-elfiamcu")),
+            DataLayout(Triple("i386-pc-elfiamcu").computeDataLayout()));
+
+  // Check Lanai, AVR, and ARC explicit narrow i128 upgrades.
+  EXPECT_EQ(UpgradeDataLayoutString("E-m:e-p:32:32-i64:64-a:0:32-n32-S64",
+                                    "lanai-unknown-unknown"),
+            "E-m:e-p:32:32-i64:64-i128:64-a:0:32-n32-S64");
+  EXPECT_EQ(
+      DataLayout(UpgradeDataLayoutString("E-m:e-p:32:32-i64:64-a:0:32-n32-S64",
+                                         "lanai-unknown-unknown")),
+      DataLayout(Triple("lanai-unknown-unknown").computeDataLayout()));
+  EXPECT_EQ(UpgradeDataLayoutString(
+                "e-P1-p:16:8-i8:8-i16:8-i32:8-i64:8-f32:8-f64:8-n8:16-a:8",
+                "avr-unknown-unknown"),
+            "e-P1-p:16:8-i8:8-i16:8-i32:8-i64:8-i128:8-f32:8-f64:8-n8:16-a:8");
+  EXPECT_EQ(DataLayout(UpgradeDataLayoutString(
+                "e-P1-p:16:8-i8:8-i16:8-i32:8-i64:8-f32:8-f64:8-n8:16-a:8",
+                "avr-unknown-unknown")),
+            DataLayout(Triple("avr-unknown-unknown").computeDataLayout()));
+  EXPECT_EQ(
+      UpgradeDataLayoutString(
+          "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i32:32:32-f32:32:32-i64:32-"
+          "f64:32-a:0:32-n32",
+          "arc-unknown-elf"),
+      "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i32:32:32-f32:32:32-i64:32-"
+      "i128:32-f64:32-a:0:32-n32");
+  EXPECT_EQ(
+      DataLayout(UpgradeDataLayoutString(
+          "e-m:e-p:32:32-i1:8:32-i8:8:32-i16:16:32-i32:32:32-f32:32:32-i64:32-"
+          "f64:32-a:0:32-n32",
+          "arc-unknown-elf")),
+      DataLayout(Triple("arc-unknown-elf").computeDataLayout()));
+
+  // Check token-safe insertion does not split preferred alignment or mis-match
+  // wider integer tokens like i1280 or i64:32768.
+  EXPECT_EQ(UpgradeDataLayoutString("e-i64:32:64-f64:32", "xcore"),
+            "e-i64:32:64-i128:32-f64:32");
+  EXPECT_EQ(UpgradeDataLayoutString("e-i64:16:64-f32:16", "msp430"),
+            "e-i64:16:64-i128:16-f32:16");
+  EXPECT_EQ(UpgradeDataLayoutString("e-i64:32768-f64:32", "xcore"),
+            "e-i64:32768-i128:32-f64:32");
+  EXPECT_EQ(UpgradeDataLayoutString("E-S64-i64:64-i1280:64", "systemz"),
+            "E-S64-i64:64-i128:64-i1280:64");
+  EXPECT_EQ(UpgradeDataLayoutString("i128:64:64-i64:64-S64", "systemz"),
+            "i128:64:64-i64:64-S64");
 
   // Check that RISCV64 upgrades -n64 to -n32:64.
   EXPECT_EQ(UpgradeDataLayoutString("e-m:e-p:64:64-i64:64-i128:128-n64-S128",

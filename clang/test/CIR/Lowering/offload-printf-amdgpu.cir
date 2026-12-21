@@ -93,10 +93,10 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // BUFFERED: [[CTRL:%.*]] = or i32 [[SHL]], 2
 // BUFFERED: store i32 [[CTRL]], ptr addrspace(1) [[BUF]], align 4
 // BUFFERED: [[P1:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[BUF]], i64 4
-// BUFFERED: store i64 -3179066091271850508, ptr addrspace(1) [[P1]], align 8
+// BUFFERED: store i64 -3179066091271850508, ptr addrspace(1) [[P1]], align 4
 // BUFFERED: [[P2:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P1]], i64 8
 // BUFFERED: [[ARG:%.*]] = zext i32 %0 to i64
-// BUFFERED: store i64 [[ARG]], ptr addrspace(1) [[P2]], align 8
+// BUFFERED: store i64 [[ARG]], ptr addrspace(1) [[P2]], align 4
 // BUFFERED: [[P3:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P2]], i64 8
 // BUFFERED: call void @llvm.memcpy.p1.p0.i64(ptr addrspace(1) align 1 [[P3]], ptr align 1 %1, i64 [[LEN]], i1 false)
 // BUFFERED: br label %[[CONT]]
@@ -131,7 +131,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // BUFFERED: store ptr addrspace(3) %0, ptr addrspace(1) [[P2]], align 4
 // BUFFERED: [[P3:%.*]] = getelementptr inbounds i8, ptr addrspace(1) [[P2]], i64 8
 // BUFFERED: [[ARG:%.*]] = zext i32 %1 to i64
-// BUFFERED: store i64 [[ARG]], ptr addrspace(1) [[P3]], align 8
+// BUFFERED: store i64 [[ARG]], ptr addrspace(1) [[P3]], align 4
 
 // -----
 
@@ -158,7 +158,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // out of range, so nothing would fold.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_unsigned_stride()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 -3575341472883867058, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 -3575341472883867058, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:ce61d5df9609024e,56789ABCDEFGHIJKLMNOPQRSTUV"}
 
@@ -205,7 +205,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // byte 64 - 56 = 8.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_negative_stride()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 6552682480851187470, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 6552682480851187470, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:5aefcdffad0f770e,89ABCDEFGHIJKLMNOPQRSTUV"}
 
@@ -228,7 +228,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // A nonzero get_element index folds like the equivalent stride.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_get_element()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 9208594728922682447, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 9208594728922682447, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:7fcb801de1f8944f,BCDEFGHIJKLMNOPQRSTUV"}
 
@@ -259,7 +259,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // and 65480 - 65463 = 17.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_zext_sext()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 -8663088140963090983, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 -8663088140963090983, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:87c6873c1bfeedd9,HIJKLMNOPQRSTUV"}
 
@@ -285,7 +285,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // A stride scales by the element size: 3 elements of 4 bytes land at byte 12.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_stride_i32()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 7009764703486015180, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 7009764703486015180, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:6147afdbc65af6cc,CDEFGHIJKLMNOPQRSTUV"}
 
@@ -312,7 +312,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // elements, so the folded format is the string at byte 4.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_void_stride()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 -3566044351531173967, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 -3566044351531173967, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:ce82dd8e55b237b1,456789ABCDEFGHIJKLMNOPQRSTUV"}
 
@@ -335,7 +335,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // the string spelling.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_int_array(i32 %0)
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 20)
-// BUFFERED: store i64 -2582314622382785113, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 -2582314622382785113, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:dc29c6885a93bda7,%d"}
 
@@ -361,7 +361,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // resolved before conversion, which visits unreachable blocks too.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_unreachable(i32 %0)
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 20)
-// BUFFERED: store i64 -2582314622382785113, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 -2582314622382785113, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:dc29c6885a93bda7,%d"}
 
@@ -410,7 +410,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // the resolved strings before lowering reads it.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_stale_attr(i32 %0)
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 20)
-// BUFFERED: store i64 -2582314622382785113, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 -2582314622382785113, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:dc29c6885a93bda7,%d"}
 
@@ -462,7 +462,7 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // 4 bytes land at byte 12, the same offset as the equivalent stride.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_get_element_s32()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 7009764703486015180, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 7009764703486015180, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:6147afdbc65af6cc,CDEFGHIJKLMNOPQRSTUV"}
 
@@ -638,6 +638,6 @@ module attributes {cir.amdgpu_printf_kind = "buffered"} {
 // A same-type cast folds to its constant, landing at byte 7.
 // BUFFERED-LABEL: define{{.*}} i32 @buffered_identity_cast()
 // BUFFERED: call ptr addrspace(1) @__printf_alloc(i32 12)
-// BUFFERED: store i64 2513007642441926819, ptr addrspace(1) %{{.*}}, align 8
+// BUFFERED: store i64 2513007642441926819, ptr addrspace(1) %{{.*}}, align 4
 // BUFFERED: !llvm.printf.fmts = !{[[FMT:![0-9]+]]}
 // BUFFERED: [[FMT]] = !{!"0:0:22dfff22e597c8a3,789ABCDEFGHIJKLMNOPQRSTUV"}

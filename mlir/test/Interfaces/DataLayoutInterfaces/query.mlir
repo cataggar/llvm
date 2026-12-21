@@ -9,6 +9,13 @@ func.func @no_layout_builtin() {
   // CHECK: preferred = 4
   // CHECK: size = 4
   "test.data_layout_query"() : () -> i32
+  // CHECK: alignment = 16
+  // CHECK: alloc_size = 16
+  // CHECK: bitsize = 128
+  // CHECK: index = 0
+  // CHECK: preferred = 16
+  // CHECK: size = 16
+  "test.data_layout_query"() : () -> i128
   // CHECK: alignment = 8
   // CHECK: alloc_size = 8
   // CHECK: bitsize = 64

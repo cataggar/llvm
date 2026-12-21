@@ -263,16 +263,16 @@ define { fp128, fp128 } @modf(fp128 %a) nounwind {
 ; RV32I-NEXT:    mv s0, a0
 ; RV32I-NEXT:    addi a0, sp, 16
 ; RV32I-NEXT:    mv a1, sp
-; RV32I-NEXT:    addi a2, sp, 40
+; RV32I-NEXT:    addi a2, sp, 32
 ; RV32I-NEXT:    sw a3, 0(sp)
 ; RV32I-NEXT:    sw a4, 4(sp)
 ; RV32I-NEXT:    sw a5, 8(sp)
 ; RV32I-NEXT:    sw a6, 12(sp)
 ; RV32I-NEXT:    call modfl
-; RV32I-NEXT:    lw a0, 40(sp)
-; RV32I-NEXT:    lw a1, 44(sp)
-; RV32I-NEXT:    lw a2, 48(sp)
-; RV32I-NEXT:    lw a3, 52(sp)
+; RV32I-NEXT:    lw a0, 32(sp)
+; RV32I-NEXT:    lw a1, 36(sp)
+; RV32I-NEXT:    lw a2, 40(sp)
+; RV32I-NEXT:    lw a3, 44(sp)
 ; RV32I-NEXT:    lw a4, 16(sp)
 ; RV32I-NEXT:    lw a5, 20(sp)
 ; RV32I-NEXT:    lw a6, 24(sp)
@@ -369,26 +369,26 @@ define i96 @fptosi_fp128_to_i96(fp128 %a) nounwind {
 ; RV32I-NEXT:    sw a2, 4(sp)
 ; RV32I-NEXT:    sw a0, 8(sp)
 ; RV32I-NEXT:    sw a1, 12(sp)
-; RV32I-NEXT:    add a5, a6, a5
-; RV32I-NEXT:    lw a0, 12(a5)
-; RV32I-NEXT:    lw a1, 8(a5)
-; RV32I-NEXT:    lw a2, 4(a5)
-; RV32I-NEXT:    lw a3, 0(a5)
+; RV32I-NEXT:    or a0, a6, a5
+; RV32I-NEXT:    lw a1, 12(a0)
+; RV32I-NEXT:    lw a2, 8(a0)
+; RV32I-NEXT:    lw a3, 4(a0)
+; RV32I-NEXT:    lw a0, 0(a0)
 ; RV32I-NEXT:    andi a5, a4, 31
 ; RV32I-NEXT:    xori a5, a5, 31
-; RV32I-NEXT:    slli a6, a0, 1
-; RV32I-NEXT:    srl a7, a1, a4
+; RV32I-NEXT:    slli a6, a1, 1
+; RV32I-NEXT:    srl a7, a2, a4
 ; RV32I-NEXT:    sll a6, a6, a5
 ; RV32I-NEXT:    or s4, a7, a6
-; RV32I-NEXT:    slli a1, a1, 1
-; RV32I-NEXT:    srl a6, a2, a4
-; RV32I-NEXT:    sll a1, a1, a5
-; RV32I-NEXT:    or s5, a6, a1
 ; RV32I-NEXT:    slli a2, a2, 1
-; RV32I-NEXT:    srl a1, a3, a4
+; RV32I-NEXT:    srl a6, a3, a4
 ; RV32I-NEXT:    sll a2, a2, a5
-; RV32I-NEXT:    or s6, a1, a2
-; RV32I-NEXT:    srl s7, a0, a4
+; RV32I-NEXT:    or s5, a6, a2
+; RV32I-NEXT:    slli a3, a3, 1
+; RV32I-NEXT:    srl a0, a0, a4
+; RV32I-NEXT:    sll a2, a3, a5
+; RV32I-NEXT:    or s6, a0, a2
+; RV32I-NEXT:    srl s7, a1, a4
 ; RV32I-NEXT:    mv a0, s6
 ; RV32I-NEXT:    li a1, 0
 ; RV32I-NEXT:    mv a2, s2

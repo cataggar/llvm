@@ -8,6 +8,7 @@
 ; CHECK-SAME:   f128 = dense<128> : vector<2xi64>
 ; CHECK-SAME:   f64 = dense<64> : vector<2xi64>
 ; CHECK-SAME:   f16 = dense<16> : vector<2xi64>
+; CHECK-SAME:   i128 = dense<128> : vector<2xi64>
 ; CHECK-SAME:   i64 = dense<[32, 64]> : vector<2xi64>
 ; CHECK-SAME:   i32 = dense<32> : vector<2xi64>
 ; CHECK-SAME:   i16 = dense<16> : vector<2xi64>

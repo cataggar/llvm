@@ -26,9 +26,11 @@ protected:
   bool hasFPImpl(const MachineFunction &MF) const override;
 
 public:
-  explicit MipsFrameLowering(const MipsSubtarget &sti, Align Alignment)
-      : TargetFrameLowering(StackGrowsDown, Alignment, 0, Alignment), STI(sti) {
-  }
+  explicit MipsFrameLowering(const MipsSubtarget &sti, Align Alignment,
+                             bool StackRealignable = true)
+      : TargetFrameLowering(StackGrowsDown, Alignment, 0, Alignment,
+                            StackRealignable),
+        STI(sti) {}
 
   static const MipsFrameLowering *create(const MipsSubtarget &ST);
 

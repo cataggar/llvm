@@ -8110,6 +8110,39 @@ MDNode *llvm::upgradeInstructionLoopAttachment(MDNode &N) {
   return MDTuple::get(T->getContext(), Ops);
 }
 
+/// Insert an explicit i128 alignment specifier (e.g. "i128:32") into a legacy
+/// data layout string if no exact "i128:..." token is already present. Inserts
+/// immediately after the complete "i64:..." token when present, otherwise
+/// appends at the end.
+static void addExplicitInt128Alignment(std::string &Res, StringRef I128Spec) {
+  if (Res.empty())
+    return;
+  SmallVector<StringRef, 16> Tokens;
+  StringRef(Res).split(Tokens, '-');
+  for (StringRef Tok : Tokens)
+    if (Tok.starts_with("i128:"))
+      return;
+
+  std::string Out;
+  Out.reserve(Res.size() + 1 + I128Spec.size());
+  bool Inserted = false;
+  for (size_t I = 0, E = Tokens.size(); I != E; ++I) {
+    if (I > 0)
+      Out.push_back('-');
+    Out.append(Tokens[I].data(), Tokens[I].size());
+    if (!Inserted && Tokens[I].starts_with("i64:")) {
+      Out.push_back('-');
+      Out.append(I128Spec.data(), I128Spec.size());
+      Inserted = true;
+    }
+  }
+  if (!Inserted) {
+    Out.push_back('-');
+    Out.append(I128Spec.data(), I128Spec.size());
+  }
+  Res = std::move(Out);
+}
+
 std::string llvm::UpgradeDataLayoutString(StringRef DL, StringRef TT) {
   Triple T(TT);
   // The only data layout upgrades needed for pre-GCN, SPIR or SPIRV are setting
@@ -8178,16 +8211,37 @@ std::string llvm::UpgradeDataLayoutString(StringRef DL, StringRef TT) {
   }
 
   if (T.isSystemZ() && !DL.empty()) {
-    Res = DL.str();
     // i128 used to be aligned only to 64 bits by way of the i64:64 entry.
     // Now that the default i128 alignment is 128 bits, this needs to be
     // spelled out explicitly.
-    if (!DL.contains("-i128") && !DL.starts_with("i128"))
-      Res.append("-i128:64");
+    addExplicitInt128Alignment(Res, "i128:64");
     // Make sure the stack alignment is present.
     if (!DL.contains("-S64"))
       Res = "E-S64" + StringRef(Res).drop_front(1).str();
     return Res;
+  }
+
+  if (!DL.empty()) {
+    // Targets whose ABI or stack alignment requires narrower i128 alignment
+    // used to inherit it from i64. Spell it out explicitly now that the
+    // default is i128:128.
+    switch (T.getArch()) {
+    case Triple::lanai:
+      addExplicitInt128Alignment(Res, "i128:64");
+      return Res;
+    case Triple::xcore:
+    case Triple::arc:
+      addExplicitInt128Alignment(Res, "i128:32");
+      return Res;
+    case Triple::msp430:
+      addExplicitInt128Alignment(Res, "i128:16");
+      return Res;
+    case Triple::avr:
+      addExplicitInt128Alignment(Res, "i128:8");
+      return Res;
+    default:
+      break;
+    }
   }
 
   auto AddPtr32Ptr64AddrSpaces = [&DL, &Res]() {
@@ -8259,6 +8313,8 @@ std::string llvm::UpgradeDataLayoutString(StringRef DL, StringRef TT) {
       if (R.match(Res, &Groups))
         Res = (Groups[1] + I128 + Groups[3]).str();
     }
+  } else {
+    addExplicitInt128Alignment(Res, "i128:32");
   }
 
   // For 32-bit MSVC targets, raise the alignment of f80 values to 16 bytes.

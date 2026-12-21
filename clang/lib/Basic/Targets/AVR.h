@@ -37,6 +37,7 @@ public:
     LongAlign = 8;
     LongLongWidth = 64;
     LongLongAlign = 8;
+    Int128Align = 8;
     SuitableAlign = 8;
     DefaultAlignForAttributeAligned = 8;
     HalfWidth = 16;

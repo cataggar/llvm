@@ -33,6 +33,7 @@ public:
     LongWidth = 32;
     LongLongWidth = 64;
     LongAlign = LongLongAlign = 16;
+    Int128Align = 16;
     FloatWidth = 32;
     FloatAlign = 16;
     DoubleWidth = LongDoubleWidth = 64;

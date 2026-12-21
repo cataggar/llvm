@@ -130,14 +130,22 @@ def CC_ARM_AAPCS_Common : CallingConv<[
 
   CCIfType<[i1, i8, i16], CCPromoteToType<i32>>,
 
-  // i64/f64 is passed in even pairs of GPRs
-  // i64 is 8-aligned i32 here, so we may need to eat R1 as a pad register
-  // (and the same is true for f64 if VFP is not enabled)
-  CCIfType<[i32], CCIfAlign<"8", CCAssignToRegWithShadow<[R0, R2], [R0, R1]>>>,
-  CCIfType<[i32], CCIf<"ArgFlags.getNonZeroOrigAlign() != Align(8)",
+  // i64/f64 and wider integer types (such as i128) are passed in even pairs of
+  // GPRs; AAPCS caps core-register and stack alignment at 8. Restrict the
+  // > 8-byte check to integer types so fp128 argument placement is unchanged.
+  CCIfType<[i32], CCIf<"ArgFlags.getNonZeroOrigAlign() == Align(8) || "
+                       "(ArgFlags.getNonZeroOrigAlign() > Align(8) && "
+                       "OrigTy && (OrigTy->isIntegerTy() || OrigTy->isByteTy()))",
+                       CCAssignToRegWithShadow<[R0, R2], [R0, R1]>>>,
+  CCIfType<[i32], CCIf<"!(ArgFlags.getNonZeroOrigAlign() == Align(8) || "
+                       "(ArgFlags.getNonZeroOrigAlign() > Align(8) && "
+                       "OrigTy && (OrigTy->isIntegerTy() || OrigTy->isByteTy())))",
                        CCAssignToReg<[R0, R1, R2, R3]>>>,
 
-  CCIfType<[i32], CCIfAlign<"8", CCAssignToStackWithShadow<4, 8, [R0, R1, R2, R3]>>>,
+  CCIfType<[i32], CCIf<"ArgFlags.getNonZeroOrigAlign() == Align(8) || "
+                       "(ArgFlags.getNonZeroOrigAlign() > Align(8) && "
+                       "OrigTy && (OrigTy->isIntegerTy() || OrigTy->isByteTy()))",
+                       CCAssignToStackWithShadow<4, 8, [R0, R1, R2, R3]>>>,
   CCIfType<[i32], CCAssignToStackWithShadow<4, 4, [R0, R1, R2, R3]>>,
   CCIfType<[f32], CCAssignToStackWithShadow<4, 4, [Q0, Q1, Q2, Q3]>>,
   CCIfType<[f16, bf16], CCCustom<"CC_ARM_AAPCS_Common_Custom_f16_Stack">>,

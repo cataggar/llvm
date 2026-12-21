@@ -236,8 +236,8 @@ The following describes the default properties of built-in types.
 The size of built-in integers and floats in bytes is computed as
 `ceildiv(bitwidth, 8)`. The ABI alignment of integer types with bitwidth below
 64 and of the float types is the closest from above power-of-two number of
-bytes. The ABI alignment of integer types with bitwidth 64 and above is 4 bytes
-(32 bits).
+bytes. The ABI alignment of 64-bit integer types is 4 bytes (32 bits), and the
+ABI alignment of integer types wider than 64 bits is 16 bytes (128 bits).
 
 The size of built-in vectors is computed by first rounding their number of
 elements in the _innermost_ dimension to the closest power-of-two from above,

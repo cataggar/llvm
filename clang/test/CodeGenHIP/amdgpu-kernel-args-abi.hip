@@ -37,7 +37,7 @@ __global__ void kern_half(_Float16 h) {}
 
 __global__ void kern_bitint(_BitInt(65) b) {}
 
-// CHECK: define {{.*}}amdgpu_kernel void @_Z11kern_bitintDB65_(i65 noundef %{{.*}})
+// CHECK: define {{.*}}amdgpu_kernel void @_Z11kern_bitintDB65_(ptr addrspace(4) noundef byref(i128) align 8 %{{.*}})
 
 // Kernel arguments are read from the kernarg segment, so sub-word integers
 // and bool are not extended, unlike in a device function.

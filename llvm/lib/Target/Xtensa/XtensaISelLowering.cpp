@@ -417,8 +417,12 @@ static bool CC_Xtensa_Custom(unsigned ValNo, MVT ValVT, MVT LocVT,
   unsigned Register;
 
   Align OrigAlign = ArgFlags.getNonZeroOrigAlign();
-  bool needs64BitAlign = (ValVT == MVT::i32 && OrigAlign == Align(8));
-  bool needs128BitAlign = (ValVT == MVT::i32 && OrigAlign == Align(16));
+  bool IsWideInt = OrigAlign > Align(8) && OrigTy &&
+                   (OrigTy->isIntegerTy() || OrigTy->isByteTy());
+  bool needs64BitAlign =
+      ValVT == MVT::i32 && (OrigAlign == Align(8) || IsWideInt);
+  bool needs128BitAlign =
+      ValVT == MVT::i32 && OrigAlign == Align(16) && !IsWideInt;
 
   if (ValVT == MVT::i32) {
     Register = State.AllocateReg(IntRegs);
@@ -446,7 +450,8 @@ static bool CC_Xtensa_Custom(unsigned ValNo, MVT ValVT, MVT LocVT,
   }
 
   if (!Register) {
-    unsigned Offset = State.AllocateStack(ValVT.getStoreSize(), OrigAlign);
+    Align StackAlign = IsWideInt ? Align(8) : OrigAlign;
+    unsigned Offset = State.AllocateStack(ValVT.getStoreSize(), StackAlign);
     State.addLoc(CCValAssign::getMem(ValNo, ValVT, Offset, LocVT, LocInfo));
   } else {
     State.addLoc(CCValAssign::getReg(ValNo, ValVT, Register, LocVT, LocInfo));

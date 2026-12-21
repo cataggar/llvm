@@ -199,10 +199,24 @@ ABIArgInfo AMDGPUABIInfo::classifyKernelArgumentType(QualType Ty) const {
         /*ToAS=*/getContext().getTargetAddressSpace(LangAS::cuda_device));
   }
 
+  // Pass _BitInt kernel arguments indirectly via byref when the LLVM
+  // DataLayout alignment or allocation size of the integer type differs from
+  // the AST layout (e.g. _BitInt(65..128) has 8-byte alignment on x86_64/AMDGPU
+  // while i65..i128 default to 16-byte alignment in the DataLayout, and
+  // _BitInt(129) has 24-byte size vs 32-byte i192 alloc size). This ensures
+  // host hipSetupArgument offsets match the device kernarg metadata.
+  bool BitIntLayoutMismatch =
+      Ty->isBitIntType() &&
+      (getDataLayout().getABITypeAlign(LTy) !=
+           getContext().getTypeAlignInChars(Ty).getAsAlign() ||
+       getDataLayout().getTypeAllocSize(LTy) !=
+           static_cast<uint64_t>(
+               getContext().getTypeSizeInChars(Ty).getQuantity()));
+
   // FIXME: This doesn't apply the optimization of coercing pointers in structs
   // to global address space when using byref. This would require implementing a
   // new kind of coercion of the in-memory type when for indirect arguments.
-  if (LTy == OrigLTy && isAggregateTypeForABI(Ty)) {
+  if (LTy == OrigLTy && (isAggregateTypeForABI(Ty) || BitIntLayoutMismatch)) {
     return ABIArgInfo::getIndirectAliased(
         getContext().getTypeAlignInChars(Ty),
         getContext().getTargetAddressSpace(LangAS::opencl_constant),

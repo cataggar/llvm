@@ -28,6 +28,7 @@ public:
       : TargetInfo(Triple) {
     NoAsmVariants = true;
     LongLongAlign = 32;
+    Int128Align = 32;
     SuitableAlign = 32;
     DoubleAlign = LongDoubleAlign = 32;
     SizeType = UnsignedInt;
