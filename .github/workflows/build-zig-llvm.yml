@@ -44,6 +44,11 @@ jobs:
           - os: windows-2025
             target: x86_64-windows-msvc
             archive: zip
+            msvc-arch: x64
+          - os: windows-11-arm
+            target: aarch64-windows-msvc
+            archive: zip
+            msvc-arch: arm64
           - os: macos-15
             target: aarch64-macos
             archive: tar.xz
@@ -280,6 +285,8 @@ jobs:
       - name: Setup MSVC (Windows)
         if: steps.filter.outputs.skip != 'true' && runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc-arch }}
 
       - name: Install Ninja (Windows)
         if: steps.filter.outputs.skip != 'true' && runner.os == 'Windows'
