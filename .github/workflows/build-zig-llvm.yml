@@ -51,16 +51,17 @@ jobs:
             libs-only: true
             zig-target: aarch64-windows-gnu
             zig-spec: cataggar/zig@v0.17.1
+            # `github.workspace` is empty in a matrix, so these use the shell variable.
             cmake-extra: >-
               -DCMAKE_SYSTEM_NAME=Windows
               -DCMAKE_SYSTEM_PROCESSOR=ARM64
-              -DCMAKE_ASM_COMPILER=${{ github.workspace }}/zigwrap/zigcc
-              -DCMAKE_AR=${{ github.workspace }}/zigwrap/zigar
-              -DCMAKE_RANLIB=${{ github.workspace }}/zigwrap/zigranlib
-              -DCMAKE_RC_COMPILER=${{ github.workspace }}/zigwrap/zigrc
+              -DCMAKE_ASM_COMPILER=$GITHUB_WORKSPACE/zigwrap/zigcc
+              -DCMAKE_AR=$GITHUB_WORKSPACE/zigwrap/zigar
+              -DCMAKE_RANLIB=$GITHUB_WORKSPACE/zigwrap/zigranlib
+              -DCMAKE_RC_COMPILER=$GITHUB_WORKSPACE/zigwrap/zigrc
               -DCMAKE_LINK_DEPENDS_USE_LINKER=OFF
-              -DLLVM_TABLEGEN=${{ github.workspace }}/build-host/bin/llvm-tblgen
-              -DCLANG_TABLEGEN=${{ github.workspace }}/build-host/bin/clang-tblgen
+              -DLLVM_TABLEGEN=$GITHUB_WORKSPACE/build-host/bin/llvm-tblgen
+              -DCLANG_TABLEGEN=$GITHUB_WORKSPACE/build-host/bin/clang-tblgen
               -DLLVM_HOST_TRIPLE=aarch64-w64-windows-gnu
               -DLLVM_DEFAULT_TARGET_TRIPLE=aarch64-w64-windows-gnu
               -DLLVM_BUILD_STATIC=ON
