@@ -44,32 +44,11 @@ jobs:
           - os: windows-2025
             target: x86_64-windows-msvc
             archive: zip
-          # Cross-compiled: MSVC 14.52 for ARM64 crashes on clang's ASTWriterDecl.cpp.
-          - os: ubuntu-24.04
-            target: aarch64-windows-gnu
-            archive: tar.xz
-            libs-only: true
-            zig-target: aarch64-windows-gnu
-            zig-spec: cataggar/zig@v0.17.1
-            # `github.workspace` is empty in a matrix, so these use the shell variable.
-            cmake-extra: >-
-              -DCMAKE_SYSTEM_NAME=Windows
-              -DCMAKE_SYSTEM_PROCESSOR=ARM64
-              -DCMAKE_ASM_COMPILER=$GITHUB_WORKSPACE/zigwrap/zigcc
-              -DCMAKE_AR=$GITHUB_WORKSPACE/zigwrap/zigar
-              -DCMAKE_RANLIB=$GITHUB_WORKSPACE/zigwrap/zigranlib
-              -DCMAKE_RC_COMPILER=$GITHUB_WORKSPACE/zigwrap/zigrc
-              -DCMAKE_LINK_DEPENDS_USE_LINKER=OFF
-              -DLLVM_TABLEGEN=$GITHUB_WORKSPACE/build-host/bin/llvm-tblgen
-              -DCLANG_TABLEGEN=$GITHUB_WORKSPACE/build-host/bin/clang-tblgen
-              -DLLVM_HOST_TRIPLE=aarch64-w64-windows-gnu
-              -DLLVM_DEFAULT_TARGET_TRIPLE=aarch64-w64-windows-gnu
-              -DLLVM_BUILD_STATIC=ON
-              -DLLVM_BUILD_TOOLS=OFF
-              -DLLVM_BUILD_UTILS=OFF
-              -DLLVM_INCLUDE_UTILS=OFF
-              -DCLANG_BUILD_TOOLS=OFF
-              -DLLD_BUILD_TOOLS=OFF
+            msvc-arch: x64
+          - os: windows-11-arm
+            target: aarch64-windows-msvc
+            archive: zip
+            msvc-arch: arm64
           - os: macos-15
             target: aarch64-macos
             archive: tar.xz
@@ -81,7 +60,6 @@ jobs:
           - os: ubuntu-24.04
             target: wasm64-wasi
             archive: tar.xz
-            libs-only: true
             zig-target: wasm64-wasi
             cmake-extra: >-
               -DCMAKE_SYSTEM_NAME=WASI
@@ -307,6 +285,8 @@ jobs:
       - name: Setup MSVC (Windows)
         if: steps.filter.outputs.skip != 'true' && runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc-arch }}
 
       - name: Install Ninja (Windows)
         if: steps.filter.outputs.skip != 'true' && runner.os == 'Windows'
@@ -328,7 +308,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          ghr install "${{ matrix.zig-spec || env.ZIG_SPEC }}" "${{ env.ZIG_MINISIGN }}"
+          ghr install "${{ env.ZIG_SPEC }}" "${{ env.ZIG_MINISIGN }}"
           echo "ZIG=$(command -v zig)" >> "$GITHUB_ENV"
           zig version
 
@@ -380,27 +360,6 @@ jobs:
             printf '#!/bin/sh\nexec "%s" c++ "$@"\n' "$ZIG" > "${{ github.workspace }}/zigwrap/zigcxx"
           fi
           chmod +x "${{ github.workspace }}/zigwrap/zigcc" "${{ github.workspace }}/zigwrap/zigcxx"
-          if [ "$ZIG_TARGET" = "aarch64-windows-gnu" ]; then
-            for tool in ar ranlib rc; do
-              printf '#!/bin/sh\nexec "%s" %s "$@"\n' "$ZIG" "$tool" > "${{ github.workspace }}/zigwrap/zig$tool"
-              chmod +x "${{ github.workspace }}/zigwrap/zig$tool"
-            done
-          fi
-
-      # These run during the build, so they have to be native.
-      - name: Build native TableGen (Windows on Arm)
-        if: steps.filter.outputs.skip != 'true' && matrix.target == 'aarch64-windows-gnu'
-        run: |
-          cmake -S llvm -B build-host -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DLLVM_ENABLE_PROJECTS="${{ env.LLVM_PROJECTS }}" \
-            -DLLVM_TARGETS_TO_BUILD=Native \
-            -DLLVM_ENABLE_ZLIB=OFF \
-            -DLLVM_ENABLE_ZSTD=OFF \
-            -DLLVM_ENABLE_LIBXML2=OFF \
-            -DLLVM_INCLUDE_TESTS=OFF \
-            -DLLVM_INCLUDE_BENCHMARKS=OFF
-          ninja -C build-host llvm-tblgen clang-tblgen llvm-min-tblgen
 
       - name: Configure LLVM (Unix)
         if: steps.filter.outputs.skip != 'true' && runner.os != 'Windows'
@@ -490,7 +449,7 @@ jobs:
           # Keep llvm, clang, lld (and cmake): `cmake --install` copies source
           # files (e.g. clang/utils/bash-autocomplete.sh, llvm/include headers)
           # directly out of these trees, so deleting them breaks the install.
-          rm -rf build-host bolt cross-project-tests flang libc libclc \
+          rm -rf bolt cross-project-tests flang libc libclc \
                  libcxx libcxxabi libunwind lldb mlir openmp polly pstl \
                  runtimes compiler-rt 2>/dev/null || true
           echo "=== Disk usage after cleanup ==="
@@ -501,7 +460,7 @@ jobs:
         run: cmake --install build --config ${{ env.CMAKE_BUILD_TYPE }}
 
       - name: Stage LLVM tools archive
-        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && !matrix.libs-only
+        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && matrix.target != 'wasm64-wasi'
         shell: bash
         run: |
           TOOLS_DIR="${{ steps.names.outputs.tools_name }}"
@@ -656,7 +615,7 @@ jobs:
           Remove-Item empty.c, empty.obj
 
       - name: Verify required tool binaries (Unix)
-        if: steps.filter.outputs.skip != 'true' && runner.os != 'Windows' && !matrix.libs-only
+        if: steps.filter.outputs.skip != 'true' && runner.os != 'Windows' && matrix.target != 'wasm64-wasi'
         shell: bash
         run: |
           cd install/bin
@@ -696,7 +655,7 @@ jobs:
           Write-Host "All required tool binaries present: $($required -join ' ')"
 
       - name: Create LLVM tools archive
-        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && !matrix.libs-only
+        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && matrix.target != 'wasm64-wasi'
         env:
           XZ_OPT: "-T0"
         shell: bash
@@ -725,7 +684,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify LLVM tools archive in clean Ubuntu
-        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && !matrix.libs-only
+        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && matrix.target != 'wasm64-wasi'
         shell: bash
         run: |
           TOOLS_NAME="${{ steps.names.outputs.tools_name }}"
@@ -806,7 +765,7 @@ jobs:
           retention-days: 1
 
       - name: Upload LLVM tools artifact
-        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && !matrix.libs-only
+        if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && matrix.target != 'wasm64-wasi'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.names.outputs.tools_name }}
