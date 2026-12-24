@@ -40,13 +40,14 @@ Branches intended for upstream `llvm/llvm-project` PRs must always be cut from `
 Per-target archives published as a GitHub Release named after the release tag
 (e.g. `llvm-zig-22.1.2`, whose LLVM source comes from `llvmorg-22.1.2`):
 
-| Target                | Runner            | Archive  |
-| --------------------- | ----------------- | -------- |
-| `x86_64-linux`        | ubuntu-24.04      | `tar.xz` |
-| `aarch64-linux`       | ubuntu-24.04-arm  | `tar.xz` |
-| `x86_64-windows-msvc` | windows-2025      | `zip`    |
-| `aarch64-macos`       | macos-15          | `tar.xz` |
-| `x86_64-macos`        | macos-15 (cross)  | `tar.xz` |
+| Target                 | Runner            | Archive  |
+| ---------------------- | ----------------- | -------- |
+| `x86_64-linux`         | ubuntu-24.04      | `tar.xz` |
+| `aarch64-linux`        | ubuntu-24.04-arm  | `tar.xz` |
+| `x86_64-windows-msvc`  | windows-2025      | `zip`    |
+| `aarch64-windows-msvc` | windows-11-arm    | `zip`    |
+| `aarch64-macos`        | macos-15          | `tar.xz` |
+| `x86_64-macos`         | macos-15 (cross)  | `tar.xz` |
 
 Asset name: `llvm-zig-<version>-<target>.{tar.xz,zip}`. No `.sha256` sidecars —
 GitHub publishes a built-in SHA-256 digest on every asset.
@@ -63,7 +64,9 @@ It is staged from the same LLVM install tree, without a second compilation.
   (`cataggar/zig@v0.17.0`), installed in CI via
   [`ghr`](https://github.com/cataggar/ghr) and minisign-verified. `zig cc`
   cross-compiles the `*-musl` Linux targets and `x86_64-macos` cleanly.
-- Windows: MSVC with static CRT (`/MT`).
+- Windows: MSVC with static CRT (`/MT`). x64 uses the runner's default toolset.
+  Arm64 is pinned to 14.44, because the runner's 14.52.37025 crashes on clang's
+  `ASTWriterDecl.cpp` when it targets ARM64 (C1001).
 - No external deps: zlib, zstd, libxml2, terminfo all OFF (empty stub
   `libz`/`libzstd` are created so downstream `find_package` is satisfied).
 - Tests / docs / benchmarks / examples OFF. Tool binaries **ON**
@@ -88,6 +91,28 @@ Trigger from the GitHub Actions UI (`workflow_dispatch`) on the `mirror` branch:
   This uses the same build recipe and stages tools before pruning, but skips
   full-distribution archive creation and upload. It fails if the tools asset
   already exists and never replaces existing assets.
+- **build_only**: default false. Set true to build without publishing. The
+  archives stay on the run as artifacts for 14 days.
+
+### Testing an archive before publishing it
+
+Published `-p<N>` assets are never replaced, so test a new target first:
+
+```sh
+name=llvm-zig-22.1.8-p1-aarch64-windows-msvc
+gh workflow run build-zig-llvm.yml --repo cataggar/llvm --ref mirror \
+  -f tag=llvm-zig-22.1.8-p1 -f target=aarch64-windows-msvc -f build_only=true
+gh run download <run-id> --repo cataggar/llvm --name "$name"
+sha256sum "$name.zip"
+```
+
+For Windows archives, the run summary shows the SHA-256 to compare with. After
+testing, publish that same file. Without `--clobber`, this cannot replace an
+existing asset:
+
+```sh
+gh release upload llvm-zig-22.1.8-p1 "$name.zip" --repo cataggar/llvm
+```
 
 ### Patched releases (`llvm-zig-<version>-p<N>`)
 
