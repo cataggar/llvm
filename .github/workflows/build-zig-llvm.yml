@@ -17,6 +17,10 @@ on:
         description: "Publish only a new Linux tools asset to an existing release"
         type: boolean
         default: false
+      build_only:
+        description: "Build and keep the archives as run artifacts, without publishing them"
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -44,6 +48,14 @@ jobs:
           - os: windows-2025
             target: x86_64-windows-msvc
             archive: zip
+            msvc-arch: x64
+          - os: windows-11-arm
+            target: aarch64-windows-msvc
+            archive: zip
+            msvc-arch: arm64
+            # The image's default, MSVC 14.52.37025, crashes on clang's
+            # ASTWriterDecl.cpp when it targets ARM64 (C1001).
+            msvc-toolset: "14.44"
           - os: macos-15
             target: aarch64-macos
             archive: tar.xz
@@ -255,7 +267,7 @@ jobs:
           echo "tools_archive=${TOOLS_NAME}.tar.xz" >> "$GITHUB_OUTPUT"
 
       - name: Check tools-only release destination
-        if: steps.filter.outputs.skip != 'true' && inputs.tools_only
+        if: steps.filter.outputs.skip != 'true' && inputs.tools_only && !inputs.build_only
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -277,12 +289,36 @@ jobs:
         if: steps.filter.outputs.skip != 'true' && runner.os == 'macOS'
         run: brew install ninja
 
+      - name: Install the pinned MSVC toolset with ATL (Windows on Arm)
+        if: steps.filter.outputs.skip != 'true' && matrix.target == 'aarch64-windows-msvc'
+        timeout-minutes: 20
+        shell: pwsh
+        env:
+          MSVC_TOOLSET: ${{ matrix.msvc-toolset }}
+        run: |
+          # LLVM's DIA support needs ATL, which the image does not have for this
+          # toolset. The MSVC setup only adds ATL paths that already exist, so
+          # this has to come first.
+          $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          $vs = & "$installer\vswhere.exe" -latest -products * -property installationPath
+          if (-not $vs) { throw "Visual Studio not found" }
+          $arguments = "modify --installPath `"$vs`" --add Microsoft.VisualStudio.Component.VC.14.44.17.14.ARM64 --add Microsoft.VisualStudio.Component.VC.14.44.17.14.ATL.ARM64 --quiet --norestart --nocache"
+          $process = Start-Process "$installer\setup.exe" -ArgumentList $arguments -Wait -PassThru
+          if ($process.ExitCode -notin 0, 3010) { throw "Visual Studio installer failed: $($process.ExitCode)" }
+          $atl = Get-Item "$vs\VC\Tools\MSVC\$env:MSVC_TOOLSET.*\atlmfc\lib\arm64\atls.lib" -ErrorAction SilentlyContinue
+          if (-not $atl) { throw "ATL for MSVC $env:MSVC_TOOLSET is still missing" }
+          Write-Host "Installed $($atl.FullName)"
+
       - name: Setup MSVC (Windows)
         if: steps.filter.outputs.skip != 'true' && runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.msvc-arch }}
+          toolset: ${{ matrix.msvc-toolset }}
 
+      # The Windows on Arm image already has a native Ninja.
       - name: Install Ninja (Windows)
-        if: steps.filter.outputs.skip != 'true' && runner.os == 'Windows'
+        if: steps.filter.outputs.skip != 'true' && runner.os == 'Windows' && runner.arch != 'ARM64'
         run: choco install ninja -y
 
       - name: Install ghr (Unix)
@@ -424,6 +460,48 @@ jobs:
             -DLLVM_INCLUDE_DOCS=OFF `
             -DCLANG_INCLUDE_TESTS=OFF `
             -DCLANG_INCLUDE_DOCS=OFF
+
+      - name: Check configuration (Windows on Arm)
+        if: steps.filter.outputs.skip != 'true' && matrix.target == 'aarch64-windows-msvc'
+        shell: pwsh
+        env:
+          MSVC_TOOLSET: ${{ matrix.msvc-toolset }}
+        run: |
+          # Stop now rather than hours later if the build would use the wrong
+          # compiler, architecture, or C runtime, or run out of disk space.
+          $cache = @{}
+          foreach ($line in Get-Content build/CMakeCache.txt) {
+            if ($line -match '^([^#/][^:]*):[A-Z]+=(.*)$') { $cache[$Matches[1]] = $Matches[2] }
+          }
+          $cl = "/MSVC/$([regex]::Escape($env:MSVC_TOOLSET))\.\d+/bin/Hostarm64/arm64/cl\.exe"
+          $expected = [ordered]@{
+            CMAKE_C_COMPILER           = ".*$cl"
+            CMAKE_CXX_COMPILER         = ".*$cl"
+            CMAKE_MSVC_RUNTIME_LIBRARY = 'MultiThreaded'
+            LLVM_HOST_TRIPLE           = 'aarch64-pc-windows-msvc'
+            LLVM_DEFAULT_TARGET_TRIPLE = 'aarch64-pc-windows-msvc'
+            LLVM_ENABLE_DIA_SDK        = 'ON'
+          }
+          $failed = $false
+          foreach ($name in $expected.Keys) {
+            $ok = $cache[$name] -match "^(?:$($expected[$name]))$"
+            Write-Host "$(if ($ok) { 'ok  ' } else { 'FAIL' }) $name=$($cache[$name])"
+            if (-not $ok) { $failed = $true }
+          }
+
+          # LLVM picks the DIA library directory from this variable.
+          $dia = "$($cache['MSVC_DIA_SDK_DIR'])/lib/arm64/diaguids.lib"
+          $ok = $env:VSCMD_ARG_TGT_ARCH -ceq 'arm64' -and (Test-Path $dia)
+          Write-Host "$(if ($ok) { 'ok  ' } else { 'FAIL' }) VSCMD_ARG_TGT_ARCH=$env:VSCMD_ARG_TGT_ARCH, $dia"
+          if (-not $ok) { $failed = $true }
+
+          # The x64 build, install tree, and archive need about 14 GB from here.
+          $free = (Get-Item .).PSDrive.Free
+          $ok = $free -ge 15GB
+          Write-Host "$(if ($ok) { 'ok  ' } else { 'FAIL' }) $([math]::Round($free / 1GB, 1)) GB free"
+          if (-not $ok) { $failed = $true }
+
+          if ($failed) { exit 1 }
 
       - name: Build
         if: steps.filter.outputs.skip != 'true'
@@ -722,7 +800,7 @@ jobs:
             bash verify-tools.sh
 
       - name: Upload tools consumer fixture
-        if: steps.filter.outputs.skip != 'true' && inputs.tools_only
+        if: steps.filter.outputs.skip != 'true' && inputs.tools_only && !inputs.build_only
         uses: actions/upload-artifact@v4
         with:
           name: tools-acceptance-${{ matrix.target }}
@@ -748,6 +826,13 @@ jobs:
         run: |
           mv install ${{ steps.names.outputs.name }}
           7z a ${{ steps.names.outputs.archive }} ${{ steps.names.outputs.name }}
+          SHA256="$(sha256sum "${{ steps.names.outputs.archive }}" | cut -d' ' -f1)"
+          echo "SHA-256: ${SHA256}"
+          {
+            echo "### ${{ steps.names.outputs.archive }}"
+            echo
+            echo "SHA-256: \`${SHA256}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload artifact
         if: steps.filter.outputs.skip != 'true' && !inputs.tools_only
@@ -755,7 +840,7 @@ jobs:
         with:
           name: ${{ steps.names.outputs.name }}
           path: ${{ steps.names.outputs.archive }}
-          retention-days: 1
+          retention-days: ${{ inputs.build_only && 14 || 1 }}
 
       - name: Upload LLVM tools artifact
         if: steps.filter.outputs.skip != 'true' && runner.os == 'Linux' && matrix.target != 'wasm64-wasi'
@@ -764,11 +849,11 @@ jobs:
           name: ${{ steps.names.outputs.tools_name }}
           path: ${{ steps.names.outputs.tools_archive }}
           if-no-files-found: error
-          retention-days: 1
+          retention-days: ${{ inputs.build_only && 14 || 1 }}
 
   release:
     needs: build
-    if: ${{ !cancelled() && (!inputs.tools_only || needs.build.result == 'success') }}
+    if: ${{ !cancelled() && !inputs.build_only && (!inputs.tools_only || needs.build.result == 'success') }}
     runs-on: ${{ inputs.tools_only && inputs.target == 'aarch64-linux' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     permissions:
       contents: write
